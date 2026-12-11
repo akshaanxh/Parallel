@@ -165,8 +165,11 @@ export const LobbyScreen = ({
               para<span style={{ color: 'var(--acc)' }}>llel</span>
             </h1>
 
-            <p className="text-sm sm:text-base mt-3 mb-0 max-w-md mx-auto" style={{ color: 'var(--soft)' }}>
-              instant 1:1 chats, 5-person vibe &amp; country rooms, and 7 live mini-games. no login.
+            <p className="f-mono text-xs sm:text-sm font-semibold mt-2.5 mb-1" style={{ color: 'var(--acc)' }}>
+              strangers. zero profiles. one parallel room.
+            </p>
+            <p className="text-sm sm:text-base mt-1 mb-0 max-w-lg mx-auto" style={{ color: 'var(--soft)' }}>
+              A safe, anonymous space to connect, chat, and play games.
             </p>
           </div>
 
