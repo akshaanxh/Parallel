@@ -2,6 +2,7 @@ package com.guftaguu.socket.handler;
 
 import com.corundumstudio.socketio.SocketIOServer;
 import com.guftaguu.model.ActiveUser;
+import com.guftaguu.service.RateLimiterService;
 import com.guftaguu.service.SessionStateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,14 @@ public class MessagingHandler {
     private static final String ADMIN_KEY = "veer117542";
 
     private final SessionStateService state;
+    private final RateLimiterService rateLimiter;
+
+    private String sanitizeText(String raw, int maxLen) {
+        if (raw == null) return "";
+        String cleaned = raw.replaceAll("[\\p{Cntrl}&&[^\n\t]]", "").trim();
+        if (cleaned.length() > maxLen) cleaned = cleaned.substring(0, maxLen);
+        return cleaned;
+    }
 
     public void register(SocketIOServer server) {
 
@@ -40,6 +49,8 @@ public class MessagingHandler {
 
         // ── send_message ─────────────────────────────────────────────────────
         server.addEventListener("send_message", Map.class, (client, data, ack) -> {
+            if (!rateLimiter.allow("msg:" + client.getSessionId(), 6, 4000L)) return;
+
             String roomId = (String) data.get("roomId");
 
             if (!client.getAllRooms().contains(roomId)) {
@@ -48,6 +59,14 @@ public class MessagingHandler {
             }
 
             Object message = data.get("message");
+            if (message instanceof Map<?, ?> m && m.get("text") != null) {
+                String safeText = sanitizeText(m.get("text").toString(), 500);
+                if (safeText.isEmpty()) return;
+                Object replyTo = m.get("replyTo");
+                message = replyTo != null
+                        ? Map.of("text", safeText, "replyTo", replyTo)
+                        : Map.of("text", safeText);
+            }
             // Relay message to partner only
             client.getNamespace().getRoomOperations(roomId)
                 .sendEvent("receive_message", client, message);
@@ -55,16 +74,18 @@ public class MessagingHandler {
 
         // ── crowd_message (5-person room chat) ───────────────────────────────
         server.addEventListener("crowd_message", Map.class, (client, data, ack) -> {
+            if (!rateLimiter.allow("msg:" + client.getSessionId(), 6, 4000L)) return;
+
             String roomId = (String) data.get("roomId");
             if (roomId == null || !client.getAllRooms().contains(roomId)) return;
 
             String myUserId = state.getUserIdBySocket(client.getSessionId());
-            String text = data.get("text") != null ? data.get("text").toString() : "";
-            if (text.trim().isEmpty()) return;
+            String text = sanitizeText(data.get("text") != null ? data.get("text").toString() : "", 500);
+            if (text.isEmpty()) return;
 
-            String name = data.get("name") != null ? data.get("name").toString() : "Stranger";
+            String name = sanitizeName(data.get("name") != null ? data.get("name").toString() : "Stranger");
             Object toon = data.get("toon");
-            String country = data.get("country") != null ? data.get("country").toString() : "";
+            String country = sanitizeText(data.get("country") != null ? data.get("country").toString() : "", 8);
 
             client.getNamespace().getRoomOperations(roomId).sendEvent("crowd_message", client, Map.of(
                 "senderId", myUserId != null ? myUserId : "",

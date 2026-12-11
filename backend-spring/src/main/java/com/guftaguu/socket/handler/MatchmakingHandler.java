@@ -3,6 +3,7 @@ package com.guftaguu.socket.handler;
 import com.corundumstudio.socketio.SocketIOClient;
 import com.corundumstudio.socketio.SocketIOServer;
 import com.guftaguu.model.ActiveUser;
+import com.guftaguu.service.RateLimiterService;
 import com.guftaguu.service.SessionStateService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -27,6 +28,7 @@ public class MatchmakingHandler {
 
     private final StringRedisTemplate redis;
     private final SessionStateService state;
+    private final RateLimiterService rateLimiter;
 
     public void register(SocketIOServer server) {
 
@@ -34,6 +36,7 @@ public class MatchmakingHandler {
         server.addEventListener("find_match", Object.class, (client, data, ack) -> {
             String myUserId = state.getUserIdBySocket(client.getSessionId());
             if (myUserId == null) return;
+            if (!rateLimiter.allow("match:" + client.getSessionId(), 2, 3000L)) return;
 
             try {
                 // Remove self from queue first (idempotent)
@@ -133,6 +136,7 @@ public class MatchmakingHandler {
         server.addEventListener("join_crowd", Map.class, (client, data, ack) -> {
             String myUserId = state.getUserIdBySocket(client.getSessionId());
             if (myUserId == null) return;
+            if (!rateLimiter.allow("crowd:" + client.getSessionId(), 2, 3000L)) return;
 
             String roomKey = data.get("roomKey") != null ? data.get("roomKey").toString().trim() : "";
             if (roomKey.isEmpty()) return;

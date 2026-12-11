@@ -40,10 +40,11 @@ public class SocketIOConfig {
         config.setPingTimeout(pingTimeout);
         config.setPingInterval(pingInterval);
 
-        // Lean Netty thread pool + low-latency TCP options for 1,000+ concurrent users on 512MB RAM
+        // Lean Netty thread pool + low-latency TCP options + payload cap (anti-DoS)
         config.setBossThreads(1);
         config.setWorkerThreads(4);
-        config.setMaxFramePayloadLength(65536);
+        config.setMaxFramePayloadLength(16384);
+        config.setMaxHttpContentLength(16384);
 
         SocketConfig socketConfig = new SocketConfig();
         socketConfig.setReuseAddress(true);
