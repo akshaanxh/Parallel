@@ -4,6 +4,7 @@ import Connect4 from './Connect4';
 import DotsBoxes from './DotsBoxes';
 import GuessNumber from './GuessNumber';
 import TugOfWar from './TugOfWar';
+import TypingSpeed from './TypingSpeed';
 
 export const GameBoard = ({ gameType, board, onMove, winner, mySymbol, isMyTurn, statusMessage }) => {
     if (gameType === 'dotsboxes') {
@@ -20,6 +21,9 @@ export const GameBoard = ({ gameType, board, onMove, winner, mySymbol, isMyTurn,
     }
     if (gameType === 'tugofwar') {
         return <TugOfWar board={board} onMove={onMove} winner={winner} mySymbol={mySymbol} statusMessage={statusMessage} />;
+    }
+    if (gameType === 'typing') {
+        return <TypingSpeed board={board} onMove={onMove} winner={winner} mySymbol={mySymbol} statusMessage={statusMessage} />;
     }
     return null;
 };

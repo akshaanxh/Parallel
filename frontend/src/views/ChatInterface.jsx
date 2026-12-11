@@ -11,6 +11,7 @@ import { SwipeableMessage } from '../components/SwipeableMessage';
 import { GameBoard } from '../components/games/GameBoard';
 import { ChessBoardGame } from '../components/games/ChessBoardGame';
 import { ReactionBoard } from '../components/games/ReactionBoard';
+import { TYPING_PROMPTS } from '../components/games/TypingSpeed';
 
 // Win logic checks
 import { checkTicTacToeWinner, checkConnect4Winner, checkDotsBoxesWinner } from '../components/games/winLogic';
@@ -303,6 +304,8 @@ export function ChatInterface({ theme, onToggleTheme }) {
         setBoard({ secret: null, guesses: [], firstTurn: null });
       } else if (gameType === 'tugofwar') {
         setBoard({ position: 0, taps: { X: 0, O: 0 } });
+      } else if (gameType === 'typing') {
+        setBoard({ prompt: '', startTime: Date.now(), progress: { X: { wpm: 0, pct: 0, done: false }, O: { wpm: 0, pct: 0, done: false } } });
       }
 
       setIncomingRequest(null);
@@ -334,6 +337,24 @@ export function ChatInterface({ theme, onToggleTheme }) {
         }
       } else if (gameType === 'tugofwar') {
         setIsMyTurn(true);
+      } else if (gameType === 'typing') {
+        setIsMyTurn(true);
+        if (!amIAccepter) {
+          const prompt = TYPING_PROMPTS[Math.floor(Math.random() * TYPING_PROMPTS.length)];
+          const startTime = Date.now();
+          setBoard({
+            prompt,
+            startTime,
+            progress: { X: { wpm: 0, pct: 0, done: false }, O: { wpm: 0, pct: 0, done: false } },
+          });
+          socket.emit("make_move", {
+            roomId: roomIdRef.current,
+            index: 0,
+            symbol: 'X',
+            gameType: 'typing',
+            extraData: { game: 'typing', init: true, prompt, startTime },
+          });
+        }
       } else {
         setIsMyTurn(!amIAccepter);
       }
@@ -375,6 +396,23 @@ export function ChatInterface({ theme, onToggleTheme }) {
           }
           return { position: nextPos, taps: nextTaps };
         });
+      } else if (extraData && extraData.game === 'typing') {
+        if (extraData.init) {
+          setBoard({
+            prompt: extraData.prompt,
+            startTime: Date.now(),
+            progress: { X: { wpm: 0, pct: 0, done: false }, O: { wpm: 0, pct: 0, done: false } },
+          });
+        } else {
+          setBoard((prev) => ({
+            ...prev,
+            progress: {
+              ...(prev?.progress || {}),
+              [symbol]: { wpm: extraData.wpm || 0, pct: extraData.pct || 0, done: Boolean(extraData.done) },
+            },
+          }));
+          if (extraData.done) setGameWinner(symbol);
+        }
       } else if (extraData && extraData.game === 'dotsboxes') {
         const { type, index: i } = extraData;
         setBoard((prev) => {
@@ -693,6 +731,23 @@ export function ChatInterface({ theme, onToggleTheme }) {
         return { position: nextPos, taps: nextTaps };
       });
       getSocket().emit("make_move", { roomId, index: 0, symbol: mySymbol, gameType: 'tugofwar', extraData: { game: 'tugofwar', pull: true } });
+    } else if (activeGameType === 'typing') {
+      const { wpm, pct, done } = indexOrData || {};
+      setBoard((prev) => ({
+        ...prev,
+        progress: {
+          ...(prev?.progress || {}),
+          [mySymbol]: { wpm: wpm || 0, pct: pct || 0, done: Boolean(done) },
+        },
+      }));
+      if (done) setGameWinner(mySymbol);
+      getSocket().emit("make_move", {
+        roomId,
+        index: 0,
+        symbol: mySymbol,
+        gameType: 'typing',
+        extraData: { game: 'typing', wpm: wpm || 0, pct: pct || 0, done: Boolean(done) },
+      });
     } else if (activeGameType === 'dotsboxes') {
       const { type, index } = indexOrData;
       let boxCompleted = false;
@@ -1444,6 +1499,8 @@ export function ChatInterface({ theme, onToggleTheme }) {
                 ? 'Guess the Number (Hot & Cold)'
                 : incomingRequest === 'tugofwar'
                 ? 'Tug of War (Tap Battle)'
+                : incomingRequest === 'typing'
+                ? 'Typing Speed Race'
                 : incomingRequest}
             </p>
             <div className="flex gap-3 justify-center">
@@ -1544,6 +1601,10 @@ export function ChatInterface({ theme, onToggleTheme }) {
                 <button type="button" onClick={() => sendGameRequest('reaction')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
                   <span className="text-2xl">⚡</span>
                   <span>reaction</span>
+                </button>
+                <button type="button" onClick={() => sendGameRequest('typing')} className="arc-btn col-span-2 flex-col py-3 text-xs sm:text-sm">
+                  <span className="text-2xl">⌨️</span>
+                  <span>typing speed race</span>
                 </button>
                 <button type="button" onClick={() => setChessSubmenu(true)} className="arc-btn lime col-span-2 flex-col py-3.5 text-sm">
                   <span className="text-2xl">♟️</span>

@@ -51,7 +51,7 @@ const VIBES = [
   { id: 'art', emoji: '🎨', label: 'art' },
 ];
 
-const GAME_PILLS = ['♟️ chess', '🔢 guess #', '🪢 tug of war', '🔴 connect 4', '❌ ttt', '🟦 dots', '⚡ reaction'];
+const GAME_PILLS = ['♟️ chess', '⌨️ typing', '🔢 guess #', '🪢 tug of war', '🔴 connect 4', '❌ ttt', '🟦 dots', '⚡ reaction'];
 
 const RANDOM_NAMES = ['Kaba', 'Momo', 'Zuzu', 'Nori', 'Piko', 'Tofay', 'Lumi', 'Boba', 'Koko', 'Riku'];
 

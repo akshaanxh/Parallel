@@ -1,6 +1,32 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Chess } from 'chess.js';
 import { Chessboard } from 'react-chessboard';
+
+// Crisp, sharp turn notification sound via Web Audio API (zero external asset lag)
+function playSharpTurnSound() {
+    try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(880, now);
+        osc.frequency.exponentialRampToValueAtTime(1320, now + 0.06);
+
+        gain.gain.setValueAtTime(0.28, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.17);
+    } catch {
+        // Ignore if audio context is blocked before user gesture
+    }
+}
 
 export const ChessBoardGame = ({ 
     gameState, 
@@ -18,6 +44,8 @@ export const ChessBoardGame = ({
     
     // Promotion state
     const [pendingPromotion, setPendingPromotion] = useState(null); // { from, to }
+    const [lastMove, setLastMove] = useState(null); // { from, to }
+    const prevFenRef = useRef('start');
     
     // Timer state
     const [whiteTime, setWhiteTime] = useState(null);
@@ -30,6 +58,17 @@ export const ChessBoardGame = ({
             try { newGame.load(gameState.fen); } catch(e) { console.error('FEN load error:', e); }
         }
         setGame(newGame);
+        setLastMove(gameState?.lastMove || null);
+
+        // Play sharp turn sound when opponent just made a move and it becomes my turn
+        const incomingFen = gameState?.fen || 'start';
+        const amIWhiteLocal = mySymbol === 'X';
+        const myColorLocal = amIWhiteLocal ? 'w' : 'b';
+        if (incomingFen !== 'start' && incomingFen !== prevFenRef.current && newGame.turn() === myColorLocal && !newGame.isGameOver()) {
+            playSharpTurnSound();
+        }
+        prevFenRef.current = incomingFen;
+
         // Clear any selection when board updates from opponent
         setSelectedSquare(null);
         setOptionSquares({});
@@ -39,7 +78,7 @@ export const ChessBoardGame = ({
             if (gameState.whiteTime !== undefined) setWhiteTime(gameState.whiteTime);
             if (gameState.blackTime !== undefined) setBlackTime(gameState.blackTime);
         }
-    }, [gameState]);
+    }, [gameState, mySymbol]);
 
     // Timer countdown
     useEffect(() => {
@@ -118,8 +157,11 @@ export const ChessBoardGame = ({
         try {
             const move = gameCopy.move({ from, to, promotion: promotionPiece || undefined });
             if (move) {
+                const moveMark = { from, to };
+                prevFenRef.current = gameCopy.fen();
                 setGame(gameCopy);
-                onMove({ fen: gameCopy.fen(), whiteTime, blackTime });
+                setLastMove(moveMark);
+                onMove({ fen: gameCopy.fen(), whiteTime, blackTime, lastMove: moveMark });
             }
         } catch (e) {
             console.error('Move error:', e);
@@ -206,6 +248,27 @@ export const ChessBoardGame = ({
     const oppTime = amIWhite ? formatTime(blackTime) : formatTime(whiteTime);
     const myTime = amIWhite ? formatTime(whiteTime) : formatTime(blackTime);
     const isOppTurn = game.turn() !== myColor;
+
+    // Combine last-move highlights underneath active move-option highlights
+    const combinedSquareStyles = {
+        ...(lastMove?.from
+            ? {
+                  [lastMove.from]: {
+                      background: 'rgba(255, 210, 63, 0.45)',
+                      boxShadow: 'inset 0 0 0 2.5px #17121f',
+                  },
+              }
+            : {}),
+        ...(lastMove?.to
+            ? {
+                  [lastMove.to]: {
+                      background: 'rgba(255, 210, 63, 0.7)',
+                      boxShadow: 'inset 0 0 0 3px #17121f',
+                  },
+              }
+            : {}),
+        ...optionSquares,
+    };
 
     const promotionPieces = [
         { piece: 'q', label: '♛', name: 'Queen' },
@@ -307,7 +370,7 @@ export const ChessBoardGame = ({
                           options={{
                               position: game.fen(),
                               onSquareClick: handleSquareClick,
-                              squareStyles: optionSquares,
+                              squareStyles: combinedSquareStyles,
                               boardOrientation: boardOrientation,
                               allowDragging: false,
                               darkSquareStyle: { backgroundColor: '#86a915' },
