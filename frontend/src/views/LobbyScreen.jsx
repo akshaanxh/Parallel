@@ -1,23 +1,24 @@
 import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { HeaderBar } from '../components/HeaderBar';
-import { PixelPal, WalkingStreet, getRandomToon } from '../components/PixelPal';
+import { PixelPal, getRandomToon } from '../components/PixelPal';
+import { RoamingToons } from '../components/RoamingToons';
 import { PixelPalEditorModal } from '../components/PixelPalEditorModal';
 import { SafetyModal } from '../components/SafetyModal';
 
 const CROWD_COUNTRIES = [
-  { code: 'IN', label: '🇮🇳 India' },
-  { code: 'US', label: '🇺🇸 United States' },
-  { code: 'GB', label: '🇬🇧 United Kingdom' },
-  { code: 'CA', label: '🇨🇦 Canada' },
-  { code: 'DE', label: '🇩🇪 Germany' },
-  { code: 'AU', label: '🇦🇺 Australia' },
-  { code: 'JP', label: '🇯🇵 Japan' },
-  { code: 'KR', label: '🇰🇷 South Korea' },
-  { code: 'ID', label: '🇮🇩 Indonesia' },
-  { code: 'BR', label: '🇧🇷 Brazil' },
-  { code: 'FR', label: '🇫🇷 France' },
-  { code: 'SG', label: '🇸🇬 Singapore' },
+  { code: 'IN', flag: '🇮🇳', label: 'India' },
+  { code: 'US', flag: '🇺🇸', label: 'United States' },
+  { code: 'GB', flag: '🇬🇧', label: 'United Kingdom' },
+  { code: 'CA', flag: '🇨🇦', label: 'Canada' },
+  { code: 'DE', flag: '🇩🇪', label: 'Germany' },
+  { code: 'AU', flag: '🇦🇺', label: 'Australia' },
+  { code: 'JP', flag: '🇯🇵', label: 'Japan' },
+  { code: 'KR', flag: '🇰🇷', label: 'South Korea' },
+  { code: 'ID', flag: '🇮🇩', label: 'Indonesia' },
+  { code: 'BR', flag: '🇧🇷', label: 'Brazil' },
+  { code: 'FR', flag: '🇫🇷', label: 'France' },
+  { code: 'SG', flag: '🇸🇬', label: 'Singapore' },
 ];
 
 const LANGUAGES = [
@@ -50,7 +51,7 @@ const VIBES = [
   { id: 'art', emoji: '🎨', label: 'art' },
 ];
 
-const GAME_BADGES = ['♟️ chess', '🔢 guess #', '🪢 tug of war', '🔴 connect 4', '❌ ttt', '🟦 dots', '⚡ reaction'];
+const GAME_PILLS = ['♟️ chess', '🔢 guess #', '🪢 tug of war', '🔴 connect 4', '❌ ttt', '🟦 dots', '⚡ reaction'];
 
 const RANDOM_NAMES = ['Kaba', 'Momo', 'Zuzu', 'Nori', 'Piko', 'Tofay', 'Lumi', 'Boba', 'Koko', 'Riku'];
 
@@ -137,348 +138,273 @@ export const LobbyScreen = ({
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      <HeaderBar
-        onlineCount={onlineCount}
-        theme={theme}
-        onToggleTheme={onToggleTheme}
-        onOpenSafety={() => setShowSafety(true)}
-      />
+    <div className="min-h-screen flex flex-col relative">
+      {/* Toons roaming freely across the entire screen */}
+      <RoamingToons />
 
-      <main className="w-[min(960px,100%-24px)] mx-auto pt-5 pb-10 flex-1">
-        {/* Original Parallel Hero Card */}
-        <section
-          className="rounded-[20px] p-5 sm:p-6 mb-5 relative overflow-hidden"
-          style={{
-            backgroundColor: 'var(--panel)',
-            border: 'var(--b) solid var(--acc-line)',
-            boxShadow: '0 4px 0 0 var(--sh)',
-          }}
-        >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <div className="flex flex-wrap items-center gap-2 mb-2.5">
-                <span
-                  className="f-px px-2.5 py-0.5 rounded-md text-[10px]"
-                  style={{ backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.4px solid var(--dark)' }}
-                >
-                  PARALLEL ARCADE
-                </span>
-                <span className="f-mono text-xs" style={{ color: 'var(--dim)' }}>
-                  {onlineCount} {onlineCount === 1 ? 'person' : 'people'} live · zero logs
-                </span>
-              </div>
+      <div className="relative z-30 flex flex-col min-h-screen">
+        <HeaderBar
+          onlineCount={onlineCount}
+          theme={theme}
+          onToggleTheme={onToggleTheme}
+          onOpenSafety={() => setShowSafety(true)}
+        />
 
-              <h1
-                className="f-pixel font-bold tracking-[-0.02em] leading-[0.98] m-0"
-                style={{ fontSize: 'clamp(34px, 5.2vw, 52px)', color: 'var(--ink)' }}
-              >
-                drop into a <span className="arc-mark">parallel room.</span>
-              </h1>
-              <p className="text-sm sm:text-base mt-2 mb-0 max-w-xl" style={{ color: 'var(--soft)' }}>
-                no signups, no profiles, no history. talk 1:1 with a stranger, join a 5-person room by vibe or country, and play 7 live games.
-              </p>
+        <main className="w-[min(740px,100%-24px)] mx-auto pt-8 pb-12 flex-1 flex flex-col items-center">
+          {/* Centered Unique Parallel Hero */}
+          <div className="text-center mb-7">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full mb-3 f-px text-[10px]" style={{ backgroundColor: 'var(--panel)', border: 'var(--b) solid var(--line-2)', color: 'var(--acc)' }}>
+              <span className="arc-blink" />
+              <span>{onlineCount} {onlineCount === 1 ? 'person' : 'people'} live · zero logs</span>
             </div>
 
-            {/* Game Strip Pills */}
-            <div className="flex flex-wrap md:max-w-[270px] gap-1.5 shrink-0">
-              {GAME_BADGES.map((g) => (
-                <span
-                  key={g}
-                  className="f-mono text-[11px] font-semibold px-2 py-1 rounded-lg"
-                  style={{
-                    backgroundColor: 'var(--panel-2)',
-                    border: '1.4px solid var(--line-2)',
-                    color: 'var(--ink)',
-                  }}
-                >
-                  {g}
-                </span>
-              ))}
-            </div>
-          </div>
-
-          {/* Animated PiixPal Playground Strip inside Hero */}
-          <div className="mt-3 -mb-2">
-            <WalkingStreet />
-          </div>
-        </section>
-
-        {/* Two-Column Parallel Command Deck */}
-        <form onSubmit={handleSubmit} className="grid grid-cols-1 lg:grid-cols-[1.05fr_1fr] gap-5 items-start">
-          {/* LEFT COLUMN: Passport (Toon + Name + Vibes/Country) */}
-          <div
-            className="rounded-[20px] p-4 sm:p-5 space-y-4"
-            style={{
-              backgroundColor: 'var(--panel)',
-              border: 'var(--b) solid var(--line-2)',
-            }}
-          >
-            {/* Toon Passport Header */}
-            <div
-              className="flex items-center justify-between gap-3 p-3 rounded-[16px]"
-              style={{
-                backgroundColor: 'var(--panel-2)',
-                border: 'var(--b) dashed var(--line-2)',
-              }}
+            <h1
+              className="f-pixel font-bold tracking-tight leading-[0.95] m-0"
+              style={{ fontSize: 'clamp(42px, 8vw, 72px)', color: 'var(--ink)' }}
             >
-              <div className="flex items-center gap-3 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => setShowToonEditor(true)}
-                  className="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 cursor-pointer transition-transform hover:scale-105"
-                  style={{
-                    backgroundColor: 'var(--bg)',
-                    border: 'var(--b) solid var(--acc-line)',
-                    boxShadow: '0 3px 0 0 var(--sh)',
-                  }}
-                  title="Customize your PiixPal toon"
-                >
-                  <PixelPal toon={toon} size={42} hop />
-                </button>
-                <div className="min-w-0">
-                  <div className="f-px text-[10px]" style={{ color: 'var(--acc)' }}>
-                    YOUR PIIXPAL
-                  </div>
-                  <div className="font-extrabold text-base truncate" style={{ color: 'var(--ink)' }}>
-                    {name.trim() || 'Random Stranger'}
-                  </div>
-                  <div className="f-mono text-[11px]" style={{ color: 'var(--dim)' }}>
-                    {toon.shape} · {toon.hat !== 'none' ? toon.hat : 'classic'}
-                  </div>
-                </div>
-              </div>
+              para<span style={{ color: 'var(--acc)' }}>llel</span>
+            </h1>
 
-              <div className="flex flex-col sm:flex-row gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => onChangeToon(getRandomToon())}
-                  className="arc-btn sun text-[11px] py-1.5 px-2.5"
-                >
-                  🎲 random
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setShowToonEditor(true)}
-                  className="arc-btn text-[11px] py-1.5 px-2.5"
-                >
-                  ✏️ edit
-                </button>
-              </div>
-            </div>
-
-            {/* Name Input */}
-            <div>
-              <label htmlFor="parallel-name" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
-                DISPLAY NAME
-              </label>
-              <input
-                id="parallel-name"
-                type="text"
-                maxLength={24}
-                placeholder="enter a name (or leave blank for random)..."
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                className="arc-input"
-              />
-            </div>
-
-            {/* Country OR Language + Match */}
-            {mode === 'crowd_country' ? (
-              <div>
-                <label htmlFor="parallel-country" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
-                  COUNTRY FOR 5-PERSON ROOM
-                </label>
-                <select
-                  id="parallel-country"
-                  value={selectedCountry}
-                  onChange={(e) => setSelectedCountry(e.target.value)}
-                  className="arc-select"
-                >
-                  {CROWD_COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            ) : (
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label htmlFor="parallel-lang" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
-                    CHAT IN
-                  </label>
-                  <select
-                    id="parallel-lang"
-                    value={lang}
-                    onChange={(e) => setLang(e.target.value)}
-                    className="arc-select"
-                  >
-                    {LANGUAGES.map((l) => (
-                      <option key={l.value} value={l.value}>
-                        {l.label}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-
-                <div>
-                  <label htmlFor="parallel-match" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
-                    MATCH WITH
-                  </label>
-                  <select
-                    id="parallel-match"
-                    value={matchWith}
-                    onChange={(e) => setMatchWith(e.target.value)}
-                    className="arc-select"
-                  >
-                    <option value="anywhere">anyone, anywhere</option>
-                    <option value="near">people near me</option>
-                    <option value="far">far away only</option>
-                  </select>
-                </div>
-              </div>
-            )}
-
-            {/* Vibes / Category Selector */}
-            {mode !== 'crowd_country' && (
-              <div>
-                <div className="f-px text-[10px] mb-2" style={{ color: 'var(--dim)' }}>
-                  {mode === 'crowd_vibe'
-                    ? 'PICK 1 CATEGORY FOR YOUR 5-PERSON ROOM'
-                    : 'VIBES · PICK UP TO 3'}
-                </div>
-                <div className="flex flex-wrap gap-1.5">
-                  {VIBES.map((vibe) => {
-                    const isOn =
-                      mode === 'crowd_vibe'
-                        ? selectedVibes[0] === vibe.id
-                        : selectedVibes.includes(vibe.id);
-                    return (
-                      <button
-                        key={vibe.id}
-                        type="button"
-                        onClick={() => toggleVibe(vibe.id)}
-                        className={`arc-chip text-xs py-1.5 px-2.5 ${isOn ? 'on' : ''}`}
-                      >
-                        <span>{vibe.emoji}</span>
-                        <span>{vibe.label}</span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* RIGHT COLUMN: Vertical Stacked Room Tickets + XL Launch Button */}
-          <div className="flex flex-col gap-3">
-            {/* Ticket 01: 1:1 */}
-            <button
-              type="button"
-              onClick={() => setMode('duo')}
-              className={`arc-mode flex-row items-center justify-between py-4 ${mode === 'duo' ? 'on' : ''}`}
-            >
-              <div className="text-left pr-2">
-                <div className="f-px text-[10px] mb-1" style={{ color: mode === 'duo' ? 'var(--acc)' : 'var(--dim)' }}>
-                  01 // 1:1 PRIVATE ROOM
-                </div>
-                <div className="f-pixel text-2xl font-bold tracking-tight leading-none mb-1" style={{ color: 'var(--ink)' }}>
-                  stranger 1:1 + games
-                </div>
-                <p className="m-0 text-xs leading-snug" style={{ color: 'var(--soft)' }}>
-                  instant private match with chess, guess #, tug of war, connect 4 &amp; more
-                </p>
-              </div>
-              <div className="flex items-center gap-1 shrink-0">
-                <PixelPal variant={0} size={28} />
-                <PixelPal variant={4} size={28} flip />
-              </div>
-            </button>
-
-            {/* Ticket 02: 5-Person Vibe Room */}
-            <button
-              type="button"
-              onClick={() => {
-                setMode('crowd_vibe');
-                if (selectedVibes.length === 0) setSelectedVibes(['gaming']);
-              }}
-              className={`arc-mode flex-row items-center justify-between py-4 ${mode === 'crowd_vibe' ? 'on' : ''}`}
-            >
-              <div className="text-left pr-2">
-                <div className="f-px text-[10px] mb-1" style={{ color: mode === 'crowd_vibe' ? 'var(--acc)' : 'var(--dim)' }}>
-                  02 // 5-PERSON CATEGORY ROOM
-                </div>
-                <div className="f-pixel text-2xl font-bold tracking-tight leading-none mb-1" style={{ color: 'var(--ink)' }}>
-                  5-room · #{selectedVibes[0] || 'gaming'}
-                </div>
-                <p className="m-0 text-xs leading-snug" style={{ color: 'var(--soft)' }}>
-                  group chat with up to 5 strangers matched strictly by your category
-                </p>
-              </div>
-              <div className="flex items-center -space-x-1 shrink-0">
-                <PixelPal variant={1} size={24} />
-                <PixelPal variant={2} size={24} />
-                <PixelPal variant={5} size={24} />
-              </div>
-            </button>
-
-            {/* Ticket 03: 5-Person Country Room */}
-            <button
-              type="button"
-              onClick={() => setMode('crowd_country')}
-              className={`arc-mode flex-row items-center justify-between py-4 ${mode === 'crowd_country' ? 'on' : ''}`}
-            >
-              <div className="text-left pr-2">
-                <div className="f-px text-[10px] mb-1" style={{ color: mode === 'crowd_country' ? 'var(--acc)' : 'var(--dim)' }}>
-                  03 // 5-PERSON COUNTRY ROOM
-                </div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="f-pixel text-2xl font-bold tracking-tight leading-none" style={{ color: 'var(--ink)' }}>
-                    5-room · country
-                  </span>
-                  <span className="arc-ccb">{selectedCountry}</span>
-                </div>
-                <p className="m-0 text-xs leading-snug" style={{ color: 'var(--soft)' }}>
-                  group chat with up to 5 people from your picked country
-                </p>
-              </div>
-              <div className="flex items-center -space-x-1 shrink-0">
-                <PixelPal variant={6} size={24} />
-                <PixelPal variant={8} size={24} />
-                <PixelPal variant={9} size={24} />
-              </div>
-            </button>
-
-            {/* Primary XL Launch CTA */}
-            <button type="submit" className="arc-btn lime xl mt-1">
-              <span>
-                {mode === 'crowd_vibe'
-                  ? `enter #${selectedVibes[0] || 'gaming'} 5-room`
-                  : mode === 'crowd_country'
-                  ? `enter ${selectedCountry} 5-room`
-                  : 'enter 1:1 parallel'}
-              </span>
-              <span className="arr">→</span>
-            </button>
-
-            <p className="text-center f-mono text-[11px] m-0 pt-1" style={{ color: 'var(--dim)' }}>
-              be decent · tap report anytime inside a room
+            <p className="text-sm sm:text-base mt-3 mb-0 max-w-md mx-auto" style={{ color: 'var(--soft)' }}>
+              instant 1:1 chats, 5-person vibe &amp; country rooms, and 7 live mini-games. no login.
             </p>
           </div>
-        </form>
 
-        {/* Footer */}
-        <footer className="mt-8 pt-4 border-t flex flex-wrap items-center justify-between gap-3 f-mono text-[12px]" style={{ borderColor: 'var(--line)', color: 'var(--dim)' }}>
-          <span>you appear from {detectedCountry}</span>
-          <div className="flex flex-wrap items-center gap-3">
+          {/* PARALLEL.EXE Arcade Console Window */}
+          <form
+            onSubmit={handleSubmit}
+            className="w-full rounded-[22px] overflow-hidden mb-6"
+            style={{
+              backgroundColor: 'var(--panel)',
+              border: 'var(--b) solid var(--acc-line)',
+              boxShadow: '0 6px 0 0 var(--sh)',
+            }}
+          >
+            {/* Retro Window Titlebar */}
+            <div
+              className="px-4 py-2.5 flex items-center justify-between border-b"
+              style={{ backgroundColor: 'var(--panel-2)', borderColor: 'var(--line-2)' }}
+            >
+              <div className="flex items-center gap-1.5">
+                <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: 'var(--coral)', border: '1.2px solid var(--dark)' }} />
+                <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: 'var(--sun)', border: '1.2px solid var(--dark)' }} />
+                <span className="w-3 h-3 rounded-full inline-block" style={{ backgroundColor: 'var(--lime)', border: '1.2px solid var(--dark)' }} />
+              </div>
+              <span className="f-px text-[10px]" style={{ color: 'var(--dim)' }}>
+                PARALLEL.EXE // PORTAL
+              </span>
+              <span className="f-mono text-[10px]" style={{ color: 'var(--acc)' }}>
+                v2.0
+              </span>
+            </div>
+
+            {/* Segmented 3-Tab Portal Switcher */}
+            <div className="p-3 sm:p-4 border-b grid grid-cols-3 gap-2" style={{ borderColor: 'var(--line)' }}>
+              {[
+                { id: 'duo', icon: '⚡', title: '1:1 + games' },
+                { id: 'crowd_vibe', icon: '🌀', title: '5-room vibe' },
+                { id: 'crowd_country', icon: '🌍', title: '5-room country' },
+              ].map((tab) => {
+                const active = mode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setMode(tab.id)}
+                    className={`arc-btn text-xs sm:text-sm py-2.5 px-2 ${active ? 'lime' : ''}`}
+                  >
+                    <span>{tab.icon}</span>
+                    <span className="truncate">{tab.title}</span>
+                  </button>
+                );
+              })}
+            </div>
+
+            {/* Console Body */}
+            <div className="p-4 sm:p-6 space-y-5">
+              {/* Identity Bar: PiixPal + Name + Random/Edit */}
+              <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <div className="flex items-center gap-2.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowToonEditor(true)}
+                    className="w-14 h-14 rounded-2xl flex items-center justify-center cursor-pointer transition-transform hover:scale-105"
+                    style={{
+                      backgroundColor: 'var(--panel-2)',
+                      border: 'var(--b) solid var(--acc-line)',
+                      boxShadow: '0 3px 0 0 var(--sh)',
+                    }}
+                    title="Click to customize your PiixPal toon"
+                  >
+                    <PixelPal toon={toon} size={40} hop />
+                  </button>
+                  <div className="flex sm:flex-col gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => onChangeToon(getRandomToon())}
+                      className="arc-btn sun text-[11px] py-1 px-2.5"
+                    >
+                      🎲 random
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowToonEditor(true)}
+                      className="arc-btn text-[11px] py-1 px-2.5"
+                    >
+                      ✏️ edit
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex-1">
+                  <label htmlFor="parallel-name" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
+                    NICKNAME
+                  </label>
+                  <input
+                    id="parallel-name"
+                    type="text"
+                    maxLength={24}
+                    placeholder="enter your name (or leave blank for random)..."
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    className="arc-input"
+                  />
+                </div>
+              </div>
+
+              {/* Dynamic Tab Content */}
+              {mode === 'crowd_country' ? (
+                <div>
+                  <div className="f-px text-[10px] mb-2.5" style={{ color: 'var(--dim)' }}>
+                    PICK YOUR COUNTRY (5-PERSON ROOM)
+                  </div>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                    {CROWD_COUNTRIES.map((c) => {
+                      const active = selectedCountry === c.code;
+                      return (
+                        <button
+                          key={c.code}
+                          type="button"
+                          onClick={() => setSelectedCountry(c.code)}
+                          className={`arc-chip justify-start text-xs py-2 px-3 ${active ? 'on' : ''}`}
+                        >
+                          <span>{c.flag}</span>
+                          <span className="truncate">{c.label}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : (
+                <>
+                  {mode === 'duo' && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label htmlFor="parallel-lang" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
+                          LANGUAGE
+                        </label>
+                        <select
+                          id="parallel-lang"
+                          value={lang}
+                          onChange={(e) => setLang(e.target.value)}
+                          className="arc-select"
+                        >
+                          {LANGUAGES.map((l) => (
+                            <option key={l.value} value={l.value}>
+                              {l.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor="parallel-match" className="block f-px text-[10px] mb-1.5" style={{ color: 'var(--dim)' }}>
+                          DISTANCE
+                        </label>
+                        <select
+                          id="parallel-match"
+                          value={matchWith}
+                          onChange={(e) => setMatchWith(e.target.value)}
+                          className="arc-select"
+                        >
+                          <option value="anywhere">anyone, anywhere</option>
+                          <option value="near">people near me</option>
+                          <option value="far">far away only</option>
+                        </select>
+                      </div>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="f-px text-[10px] mb-2" style={{ color: 'var(--dim)' }}>
+                      {mode === 'crowd_vibe'
+                        ? 'PICK 1 CATEGORY FOR YOUR 5-PERSON ROOM'
+                        : 'PICK YOUR VIBES (UP TO 3)'}
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {VIBES.map((vibe) => {
+                        const isOn =
+                          mode === 'crowd_vibe'
+                            ? selectedVibes[0] === vibe.id
+                            : selectedVibes.includes(vibe.id);
+                        return (
+                          <button
+                            key={vibe.id}
+                            type="button"
+                            onClick={() => toggleVibe(vibe.id)}
+                            className={`arc-chip text-xs py-1.5 px-2.5 ${isOn ? 'on' : ''}`}
+                          >
+                            <span>{vibe.emoji}</span>
+                            <span>{vibe.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {/* XL Launch CTA */}
+              <button type="submit" className="arc-btn lime xl">
+                <span>
+                  {mode === 'crowd_vibe'
+                    ? `join #${selectedVibes[0] || 'gaming'} 5-room`
+                    : mode === 'crowd_country'
+                    ? `join ${selectedCountry} 5-room`
+                    : 'launch into 1:1 parallel'}
+                </span>
+                <span className="arr">→</span>
+              </button>
+            </div>
+          </form>
+
+          {/* Mini 7-Game Strip */}
+          <div className="flex flex-wrap items-center justify-center gap-1.5 mb-6">
+            {GAME_PILLS.map((g) => (
+              <span
+                key={g}
+                className="f-mono text-[11px] font-semibold px-2.5 py-1 rounded-full"
+                style={{
+                  backgroundColor: 'var(--panel)',
+                  border: '1.4px solid var(--line-2)',
+                  color: 'var(--soft)',
+                }}
+              >
+                {g}
+              </span>
+            ))}
+          </div>
+
+          {/* Footer */}
+          <footer className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 f-mono text-[12px]" style={{ color: 'var(--dim)' }}>
+            <span>from {detectedCountry}</span>
+            <span>·</span>
             <button
               type="button"
               onClick={() => setShowSafety(true)}
               className="underline bg-transparent border-0 p-0 cursor-pointer font-inherit"
               style={{ color: 'var(--ink)' }}
             >
-              how we keep it safe
+              safety rules
             </button>
             <span>·</span>
             <Link to="/privacy" className="underline" style={{ color: 'var(--dim)' }}>
@@ -492,9 +418,9 @@ export const LobbyScreen = ({
             <Link to="/about" className="underline" style={{ color: 'var(--dim)' }}>
               about
             </Link>
-          </div>
-        </footer>
-      </main>
+          </footer>
+        </main>
+      </div>
 
       <SafetyModal isOpen={showSafety} onClose={() => setShowSafety(false)} />
       <PixelPalEditorModal
