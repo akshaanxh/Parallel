@@ -737,6 +737,8 @@ export function ChatInterface({ theme, onToggleTheme }) {
   const myPal = getPalIndexFromSeed(displayName || 'me');
   const partnerPal = getPalIndexFromSeed(partnerName || partnerId || 'stranger');
 
+  const totalOnline = Math.max(1, idleCount + busyCount);
+
   // 1. LOBBY SCREEN
   if (status === "idle") {
     return (
@@ -744,6 +746,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={false} />
         <LobbyScreen
           initialName={displayName}
+          onlineCount={totalOnline}
           toon={toon}
           onChangeToon={handleChangeToon}
           theme={theme}

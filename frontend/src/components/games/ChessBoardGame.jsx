@@ -216,7 +216,7 @@ export const ChessBoardGame = ({
 
     return (
         <div
-            className="flex flex-col flex-1 p-2.5 sm:p-4 items-center justify-center relative h-full overflow-hidden rounded-[14px]"
+            className="flex flex-col flex-1 p-2 sm:p-3 items-center justify-between relative h-full overflow-y-auto rounded-[14px]"
             style={{ backgroundColor: 'var(--panel)' }}
         >
              {statusMessage && (
@@ -254,12 +254,22 @@ export const ChessBoardGame = ({
                   </div>
              )}
 
-             <div className="w-full flex justify-between items-center mb-2 max-w-[270px] sm:max-w-[330px]">
-                  <h3 className="text-base sm:text-lg font-extrabold m-0" style={{ color: 'var(--ink)' }}>
-                      chess
-                  </h3>
+             {/* ALWAYS-VISIBLE TOP HUD: Opponent Clock + Status + My Clock */}
+             <div className="w-full max-w-[300px] sm:max-w-[330px] flex items-center justify-between gap-1.5 mb-1.5 shrink-0">
                   <div
-                      className="f-px text-[10px] px-2.5 py-1 rounded-lg"
+                      className="f-mono text-[11px] sm:text-xs font-bold px-2 py-1 rounded-lg shrink-0"
+                      style={
+                          oppTime && isOppTurn
+                              ? { backgroundColor: 'var(--sun)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                              : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
+                      }
+                      title="Opponent Timer"
+                  >
+                      ⏱ {oppTime ? `OPP ${oppTime}` : 'OPP ∞'}
+                  </div>
+
+                  <div
+                      className="f-px text-[9px] sm:text-[10px] px-2 py-1 rounded-lg truncate"
                       style={
                           isCheck || isMate
                               ? { backgroundColor: 'var(--coral)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
@@ -270,26 +280,27 @@ export const ChessBoardGame = ({
                   >
                       {displayMessage}
                   </div>
+
+                  <div
+                      className="f-mono text-[11px] sm:text-xs font-bold px-2 py-1 rounded-lg shrink-0"
+                      style={
+                          myTime && isMyTurnNow
+                              ? { backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                              : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
+                      }
+                      title="Your Timer"
+                  >
+                      ⏱ {myTime ? `YOU ${myTime}` : 'YOU ∞'}
+                  </div>
               </div>
               
-              <div className="w-full max-w-[270px] sm:max-w-[330px] flex flex-col gap-1.5 mx-auto">
-                   {oppTime && (
-                       <div
-                           className="self-end f-mono text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg"
-                           style={
-                               isOppTurn
-                                   ? { backgroundColor: 'var(--sun)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
-                                   : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
-                           }
-                       >
-                           {oppTime}
-                       </div>
-                   )}
+              {/* CHESSBOARD — sized to fit cleanly on both mobile & laptop */}
+              <div className="w-[min(100%,215px)] sm:w-[min(100%,285px)] md:w-[min(100%,300px)] mx-auto shrink-0">
                    <div
                        className="rounded-[12px] overflow-hidden"
                        style={{
                            border: 'var(--b) solid var(--acc-line)',
-                           boxShadow: '0 4px 0 0 var(--sh)',
+                           boxShadow: '0 3px 0 0 var(--sh)',
                        }}
                    >
                        <Chessboard 
@@ -304,39 +315,22 @@ export const ChessBoardGame = ({
                           }}
                        />
                    </div>
-                   
-                   {/* Bottom Control Bar containing Clocks and Draw Button */}
-                   <div className="w-full flex justify-between items-center mt-1.5">
-                       {myTime ? (
-                           <div
-                               className="f-mono text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg"
-                               style={
-                                   isMyTurnNow
-                                       ? { backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
-                                       : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
-                               }
-                           >
-                               {myTime}
-                           </div>
-                       ) : (
-                           <div
-                               className="f-px text-[10px] px-2 py-1 rounded-lg"
-                               style={{ backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }}
-                           >
-                               unlimited
-                           </div>
-                       )}
-                       
-                       {onOfferDraw && !game.isGameOver() && (
-                           <button 
-                               type="button"
-                               onClick={onOfferDraw}
-                               className="arc-btn px-3 py-1 text-xs"
-                           >
-                               🤝 offer draw
-                           </button>
-                       )}
-                   </div>
+              </div>
+
+              {/* BOTTOM BAR: Offer Draw */}
+              <div className="w-full max-w-[300px] sm:max-w-[330px] flex justify-between items-center mt-1.5 shrink-0">
+                  <span className="f-px text-[10px]" style={{ color: 'var(--dim)' }}>
+                      {amIWhite ? '♔ white' : '♚ black'}
+                  </span>
+                  {onOfferDraw && !game.isGameOver() && (
+                      <button 
+                          type="button"
+                          onClick={onOfferDraw}
+                          className="arc-btn px-3 py-1 text-[11px]"
+                      >
+                          🤝 offer draw
+                      </button>
+                  )}
               </div>
         </div>
     );

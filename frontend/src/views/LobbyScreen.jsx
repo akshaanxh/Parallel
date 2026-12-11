@@ -56,6 +56,7 @@ const RANDOM_NAMES = ['Kaba', 'Momo', 'Zuzu', 'Nori', 'Piko', 'Tofay', 'Lumi', '
 
 export const LobbyScreen = ({
   initialName = '',
+  onlineCount = 1,
   toon,
   onChangeToon,
   theme,
@@ -71,13 +72,6 @@ export const LobbyScreen = ({
   const [showSafety, setShowSafety] = useState(false);
   const [showToonEditor, setShowToonEditor] = useState(false);
   const [detectedCountry, setDetectedCountry] = useState('India');
-  const [onlineStats] = useState({
-    online: 142,
-    countries: 34,
-    rooms: 19,
-    chatting: 98,
-    nearby: 28,
-  });
 
   useEffect(() => {
     try {
@@ -146,7 +140,7 @@ export const LobbyScreen = ({
   return (
     <div className="min-h-screen flex flex-col">
       <HeaderBar
-        onlineCount={onlineStats.online}
+        onlineCount={onlineCount}
         theme={theme}
         onToggleTheme={onToggleTheme}
         onOpenSafety={() => setShowSafety(true)}
@@ -166,7 +160,7 @@ export const LobbyScreen = ({
             </h1>
 
             <p className="f-mono text-[13px] mt-4 mb-3" style={{ color: 'var(--dim)' }}>
-              {onlineStats.online} strangers · {onlineStats.countries} countries · {onlineStats.rooms} live rooms · {onlineStats.chatting} chatting
+              {onlineCount} {onlineCount === 1 ? 'person' : 'people'} live right now · 1:1 &amp; 5-person rooms · 7 games
             </p>
 
             {/* Country Badges */}

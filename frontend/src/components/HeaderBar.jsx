@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { PixelPal } from './PixelPal';
 
 export const HeaderBar = ({
-  onlineCount = 1,
+  onlineCount,
   theme = 'light',
   onToggleTheme,
   onOpenSafety,
@@ -16,7 +16,7 @@ export const HeaderBar = ({
         <Link
           to="/"
           onClick={onLogoClick}
-          className="flex items-center gap-2.5 no-underline group select-none"
+          className="flex items-center gap-2.5 no-underline group select-none shrink-0"
         >
           <PixelPal variant={6} size={28} className="transition-transform duration-200 group-hover:-translate-y-0.5" />
           <span
@@ -28,23 +28,37 @@ export const HeaderBar = ({
         </Link>
 
         {/* Right Controls */}
-        <div className="flex items-center gap-2 sm:gap-2.5">
+        <div className="flex items-center gap-1.5 sm:gap-2.5">
+          <a
+            href="https://www.buymeacoffee.com/akshaanxh"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="arc-btn sun text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5"
+            title="Buy me a coffee"
+          >
+            <span>☕</span>
+            <span className="hidden md:inline">buy me a coffee</span>
+            <span className="hidden sm:inline md:hidden">coffee</span>
+          </a>
+
           {onOpenSafety && (
             <button
               type="button"
               onClick={onOpenSafety}
-              className="arc-btn sun text-xs sm:text-sm px-2.5 sm:px-3.5 py-1.5"
+              className="arc-btn text-xs sm:text-sm px-2.5 sm:px-3 py-1.5"
               title="How we keep Parallel safe"
             >
               <span>🛡️</span>
-              <span className="hidden sm:inline">keep it safe</span>
+              <span className="hidden md:inline">safe</span>
             </button>
           )}
 
-          <div className="arc-pill">
-            <span className="arc-blink" />
-            <span>{onlineCount} online</span>
-          </div>
+          {typeof onlineCount === 'number' && (
+            <div className="arc-pill">
+              <span className="arc-blink" />
+              <span>{onlineCount} online</span>
+            </div>
+          )}
 
           <button
             type="button"
