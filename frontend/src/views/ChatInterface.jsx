@@ -34,12 +34,12 @@ const getOrCreateUserId = () => {
     return id;
 };
 
-const ConnectionStatusBanner = ({ isConnected, isReconnecting }) => {
-    if (isConnected && !isReconnecting) return null;
+const ConnectionStatusBanner = ({ isConnected, isReconnecting, show }) => {
+    if (!show || (isConnected && !isReconnecting)) return null;
 
     return (
         <div
-            className="fixed top-0 left-0 right-0 z-[100] py-2 px-4 text-center text-xs f-px"
+            className="w-full py-1.5 px-4 text-center text-xs f-px shrink-0"
             style={{
                 backgroundColor: isReconnecting ? 'var(--sun)' : 'var(--coral)',
                 color: 'var(--dark)',
@@ -151,7 +151,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         reconnectionDelay: 1000,
         reconnectionDelayMax: 5000,
         timeout: 20000,
-        transports: ['websocket'],
+        transports: ['websocket', 'polling'],
       });
     }
 
@@ -582,7 +582,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
   if (status === "idle") {
     return (
       <>
-        <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} />
+        <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={false} />
         <LobbyScreen
           initialName={displayName}
           theme={theme}
@@ -598,7 +598,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
   if (status === "searching") {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center p-6 text-center">
-        <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} />
+        <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={true} />
 
         <div className="w-full max-w-xs mb-6">
           <div className="relative h-14 arc-floor overflow-hidden flex items-end justify-center">
@@ -636,7 +636,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
   // 3. 1:1 ROOM SCREEN
   return (
     <div className="h-[100dvh] flex flex-col overflow-hidden">
-      <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} />
+      <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={true} />
 
       {/* Room Top Bar (.rbar) */}
       <header className="arc-bar shrink-0">

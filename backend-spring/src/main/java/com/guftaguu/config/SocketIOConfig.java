@@ -18,13 +18,13 @@ public class SocketIOConfig {
     @Value("${socketio.port:3001}")
     private int port;
 
-    @Value("${socketio.allowed-origins:http://localhost:5173,https://guftaguu.vercel.app}")
+    @Value("${socketio.allowed-origins:*}")
     private String allowedOrigins;
 
     @Value("${socketio.ping-timeout:60000}")
     private int pingTimeout;
 
-    @Value("${socketio.ping-interval:10000}")
+    @Value("${socketio.ping-interval:25000}")
     private int pingInterval;
 
     @Bean
@@ -33,16 +33,22 @@ public class SocketIOConfig {
         config.setHostname(host);
         config.setPort(port);
 
-        // Allow frontend origins
+        // Allow frontend origins (defaults to * so custom/Vercel preview domains connect cleanly)
         config.setOrigin(allowedOrigins);
 
-        // Same ping settings as Node.js socket/index.js
+        // Heartbeat tuning for 1,000+ concurrent sockets without excessive ping traffic
         config.setPingTimeout(pingTimeout);
         config.setPingInterval(pingInterval);
 
-        // Allow address reuse so server can restart quickly
+        // Lean Netty thread pool + low-latency TCP options for 1,000+ concurrent users on 512MB RAM
+        config.setBossThreads(1);
+        config.setWorkerThreads(4);
+        config.setMaxFramePayloadLength(65536);
+
         SocketConfig socketConfig = new SocketConfig();
         socketConfig.setReuseAddress(true);
+        socketConfig.setTcpNoDelay(true);
+        socketConfig.setTcpKeepAlive(true);
         config.setSocketConfig(socketConfig);
 
         // Use random session IDs (UUID-based)

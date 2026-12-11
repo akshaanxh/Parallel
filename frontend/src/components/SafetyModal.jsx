@@ -33,6 +33,9 @@ export const SafetyModal = ({ isOpen, onClose }) => {
       onClick={onClose}
     >
       <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="How we keep Parallel safe"
         className="w-full sm:max-w-md rounded-t-[20px] sm:rounded-[20px] p-6 anim-sheet max-h-[88vh] overflow-y-auto"
         style={{
           backgroundColor: 'var(--panel)',
