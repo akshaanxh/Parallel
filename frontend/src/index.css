@@ -34,6 +34,7 @@
   --f-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
   --f-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --f-px: "Silkscreen", var(--f-mono);
+  --f-pixel-display: "Pixelify Sans", "Silkscreen", sans-serif;
   --spring: cubic-bezier(.34, 1.56, .64, 1);
   --ease: cubic-bezier(.2, .8, .2, 1);
 }
@@ -97,6 +98,10 @@ html, body {
   font-size: 11px;
   letter-spacing: 0.5px;
   text-transform: lowercase;
+}
+
+.f-pixel, h1, h2, h3 {
+  font-family: var(--f-pixel-display);
 }
 
 /* Chunky Arcade Buttons */
