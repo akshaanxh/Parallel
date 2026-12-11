@@ -142,6 +142,7 @@ public class MatchmakingHandler {
             if (name.length() > 24) name = name.substring(0, 24);
             Object toon = data.get("toon");
             String country = data.get("country") != null ? data.get("country").toString().trim() : "";
+            String excludeRoomId = data.get("excludeRoomId") != null ? data.get("excludeRoomId").toString().trim() : null;
 
             // Leave any previous crowd room cleanly
             SessionStateService.CrowdRoom prev = state.leaveCrowdRoom(myUserId);
@@ -151,9 +152,10 @@ public class MatchmakingHandler {
                     "roomId", prev.roomId,
                     "members", prev.memberList()
                 ));
+                server.getRoomOperations(prev.roomId).sendEvent("crowd_system", name + " left the room");
             }
 
-            SessionStateService.CrowdRoom room = state.joinOrCreateCrowdRoom(roomKey, myUserId, name, toon, country);
+            SessionStateService.CrowdRoom room = state.joinOrCreateCrowdRoom(roomKey, myUserId, name, toon, country, excludeRoomId);
             client.joinRoom(room.roomId);
             log.info("👥 {} ({}) joined 5-room {} [key={}]", name, myUserId, room.roomId, roomKey);
 

@@ -58,7 +58,17 @@ export const PixelPal = ({
   flip = false,
   className = '',
   walking = false,
+  hop = false,
+  interactive = false,
 }) => {
+  const [popping, setPopping] = React.useState(false);
+
+  const handleClick = () => {
+    if (!interactive) return;
+    setPopping(true);
+    setTimeout(() => setPopping(false), 450);
+  };
+
   // Support either explicit `toon` object or numeric `variant`
   const resolved = toon || {
     shape: TOON_SHAPES[Math.abs(variant) % TOON_SHAPES.length],
@@ -80,9 +90,10 @@ export const PixelPal = ({
       height={size}
       viewBox="0 0 16 17"
       shapeRendering="crispEdges"
-      className={`inline-block shrink-0 select-none ${walking ? 'animate-bounce' : ''} ${className}`}
+      onClick={handleClick}
+      className={`inline-block shrink-0 select-none transition-transform duration-200 ${walking ? 'animate-bounce' : ''} ${hop ? 'anim-pal-hop' : ''} ${interactive ? 'cursor-pointer hover:scale-110' : ''} ${className}`}
       style={{
-        transform: flip ? 'scaleX(-1)' : undefined,
+        transform: `${flip ? 'scaleX(-1) ' : ''}${popping ? 'translateY(-10px) scale(1.18)' : ''}`.trim() || undefined,
         animationDuration: walking ? '0.52s' : undefined,
       }}
       aria-hidden="true"
@@ -275,16 +286,14 @@ export const PixelPal = ({
 };
 
 const STREET_WALKERS = [
-  { variant: 0, left: '6%', flip: false },
-  { variant: 3, left: '14%', flip: false },
-  { variant: 2, left: '23%', flip: true },
-  { variant: 4, left: '32%', flip: false },
-  { variant: 8, left: '41%', flip: true },
-  { variant: 1, left: '52%', flip: false },
-  { variant: 6, left: '61%', flip: true },
-  { variant: 5, left: '74%', flip: false },
-  { variant: 7, left: '84%', flip: true },
-  { variant: 9, left: '92%', flip: false },
+  { variant: 0, rev: false, delay: '0s', dur: '16s' },
+  { variant: 3, rev: true, delay: '-4s', dur: '19s' },
+  { variant: 2, rev: false, delay: '-7s', dur: '21s' },
+  { variant: 4, rev: true, delay: '-11s', dur: '17s' },
+  { variant: 8, rev: false, delay: '-13s', dur: '23s' },
+  { variant: 1, rev: true, delay: '-2s', dur: '20s' },
+  { variant: 6, rev: false, delay: '-9s', dur: '18s' },
+  { variant: 5, rev: true, delay: '-15s', dur: '22s' },
 ];
 
 export const WalkingStreet = () => {
@@ -293,10 +302,13 @@ export const WalkingStreet = () => {
       {STREET_WALKERS.map((w, idx) => (
         <div
           key={idx}
-          className="absolute bottom-[1px] transition-transform duration-300 hover:-translate-y-1.5"
-          style={{ left: w.left }}
+          className={`absolute bottom-[1px] ${w.rev ? 'anim-pal-patrol-rev' : 'anim-pal-patrol'}`}
+          style={{
+            animationDelay: w.delay,
+            animationDuration: w.dur,
+          }}
         >
-          <PixelPal variant={w.variant} size={32} flip={w.flip} />
+          <PixelPal variant={w.variant} size={32} hop interactive />
         </div>
       ))}
     </div>

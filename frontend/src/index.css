@@ -389,6 +389,39 @@ html, body {
   100% { opacity: 1; transform: translateY(0); }
 }
 
+@keyframes palHop {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+@keyframes palPatrol {
+  0%   { left: 4%; transform: scaleX(1); }
+  48%  { left: 90%; transform: scaleX(1); }
+  50%  { left: 90%; transform: scaleX(-1); }
+  98%  { left: 4%; transform: scaleX(-1); }
+  100% { left: 4%; transform: scaleX(1); }
+}
+
+@keyframes palPatrolReverse {
+  0%   { left: 88%; transform: scaleX(-1); }
+  48%  { left: 6%; transform: scaleX(-1); }
+  50%  { left: 6%; transform: scaleX(1); }
+  98%  { left: 88%; transform: scaleX(1); }
+  100% { left: 88%; transform: scaleX(-1); }
+}
+
+.anim-pal-hop {
+  animation: palHop 1.1s steps(2, end) infinite;
+}
+
+.anim-pal-patrol {
+  animation: palPatrol 18s linear infinite;
+}
+
+.anim-pal-patrol-rev {
+  animation: palPatrolReverse 22s linear infinite;
+}
+
 .anim-drop {
   animation: seatDrop 0.35s var(--spring) both;
 }

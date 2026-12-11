@@ -187,7 +187,7 @@ export const LobbyScreen = ({
                 EDIT TOON
               </span>
               <div className="flex items-center gap-2.5">
-                <PixelPal toon={toon} size={34} />
+                <PixelPal toon={toon} size={34} hop />
                 <div>
                   <div className="font-bold text-sm leading-tight" style={{ color: 'var(--ink)' }}>
                     piixpal
@@ -211,7 +211,7 @@ export const LobbyScreen = ({
                 5-ROOM
               </span>
               <div className="flex items-center gap-2.5">
-                <PixelPal variant={2} size={34} />
+                <PixelPal variant={2} size={34} hop />
                 <div>
                   <div className="font-bold text-sm leading-tight" style={{ color: 'var(--ink)' }}>
                     5 strangers

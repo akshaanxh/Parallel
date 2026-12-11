@@ -92,11 +92,12 @@ public class SessionStateService {
         return roomId != null ? crowdRooms.get(roomId) : null;
     }
 
-    public CrowdRoom joinOrCreateCrowdRoom(String roomKey, String userId, String name, Object toon, String country) {
+    public CrowdRoom joinOrCreateCrowdRoom(String roomKey, String userId, String name, Object toon, String country, String excludeRoomId) {
         List<CrowdRoom> bucket = crowdRoomsByKey.computeIfAbsent(roomKey, k -> new ArrayList<>());
         synchronized (bucket) {
             CrowdRoom target = null;
             for (CrowdRoom r : bucket) {
+                if (excludeRoomId != null && r.roomId.equals(excludeRoomId)) continue;
                 synchronized (r) {
                     if (r.members.size() < 5 && !r.members.containsKey(userId)) {
                         target = r;

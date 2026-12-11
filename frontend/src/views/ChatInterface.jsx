@@ -845,6 +845,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
                 onClick={() => {
                   getSocket().emit("join_crowd", {
                     roomKey: crowdKey,
+                    excludeRoomId: roomId,
                     name: displayName || 'Stranger',
                     toon,
                     country: myCountry,
@@ -885,7 +886,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
               const mToon = member.toon && member.toon.color ? member.toon : getToonFromSeed(member.name || member.userId);
               return (
                 <div key={member.userId || idx} className="flex flex-col items-center anim-drop shrink-0">
-                  <PixelPal toon={mToon} size={36} />
+                  <PixelPal toon={mToon} size={36} interactive />
                   <div className="flex items-center gap-1 mt-1">
                     {member.country && <span className="arc-ccb text-[9px]">{member.country}</span>}
                     <span className="f-px text-[10px] max-w-[70px] truncate" style={{ color: 'var(--ink)' }}>
@@ -968,6 +969,53 @@ export function ChatInterface({ theme, onToggleTheme }) {
             </button>
           </form>
         </div>
+
+        {showReportModal && (
+          <div
+            className="fixed inset-0 flex items-center justify-center z-[60] p-4"
+            style={{ backgroundColor: 'var(--scrim)' }}
+            onClick={() => setShowReportModal(false)}
+          >
+            <div
+              className="w-full max-w-md p-6 rounded-[18px] anim-sheet"
+              style={{
+                backgroundColor: 'var(--panel)',
+                border: 'var(--b) solid var(--acc-line)',
+                boxShadow: '0 6px 0 0 var(--sh)',
+              }}
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex justify-between items-center mb-4">
+                <span className="f-px" style={{ color: 'var(--acc)' }}>
+                  REPORT / FEEDBACK
+                </span>
+                <button type="button" onClick={() => setShowReportModal(false)} className="arc-btn px-2 py-1 text-xs">
+                  ✕
+                </button>
+              </div>
+              <form onSubmit={submitReport} className="flex flex-col gap-3">
+                <input
+                  className="arc-input"
+                  placeholder="title..."
+                  value={reportData.title}
+                  onChange={(e) => setReportData({ ...reportData, title: e.target.value })}
+                  required
+                />
+                <textarea
+                  className="arc-input resize-none"
+                  placeholder="describe what happened..."
+                  rows={4}
+                  value={reportData.description}
+                  onChange={(e) => setReportData({ ...reportData, description: e.target.value })}
+                  required
+                />
+                <button type="submit" disabled={isSendingReport} className="arc-btn lime w-full py-3 mt-1">
+                  {isSendingReport ? 'sending...' : 'submit report →'}
+                </button>
+              </form>
+            </div>
+          </div>
+        )}
 
         <Analytics />
       </div>
@@ -1053,7 +1101,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         <div className="w-[min(860px,100%)] mx-auto flex items-center justify-center gap-6 sm:gap-12">
           {/* Me */}
           <div className="flex flex-col items-center anim-drop">
-            <PixelPal toon={toon} size={38} />
+            <PixelPal toon={toon} size={38} interactive />
             <div className="flex items-center gap-1.5 mt-1">
               <span className="arc-ccb">YOU</span>
               <span className="f-px text-[10px]" style={{ color: 'var(--acc)' }}>
@@ -1068,7 +1116,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
 
           {/* Stranger */}
           <div className="flex flex-col items-center anim-drop">
-            <PixelPal variant={partnerPal} size={38} flip />
+            <PixelPal variant={partnerPal} size={38} flip interactive />
             <div className="flex items-center gap-1.5 mt-1">
               <span
                 className="arc-ccb"
