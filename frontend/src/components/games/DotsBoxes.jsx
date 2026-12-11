@@ -19,77 +19,93 @@ export const DotsBoxes = ({ board, onMove, winner, mySymbol, isMyTurn, statusMes
     const oScore = board.boxes ? board.boxes.filter(b => b === 'O').length : 0;
 
     return (
-        <div className="flex flex-col flex-1 bg-zinc-900 rounded-xl border border-white/10 p-2 items-center justify-center relative min-h-[400px]">
-            {statusMessage && <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 font-bold text-white rounded-xl">{statusMessage}</div>}
-            
-            <h3 className="text-xl font-bold mb-2 font-mono text-white">Dots & Boxes</h3>
-            
-            {/* SCOREBOARD */}
-            <div className="flex gap-8 mb-4">
-                <div className={`flex flex-col items-center ${mySymbol === 'X' ? 'border-b-2 border-blue-500' : ''}`}>
-                    <span className="text-blue-500 font-bold text-xl">{xScore}</span>
-                    <span className="text-xs text-zinc-500">Player X</span>
+        <div
+            className="flex flex-col flex-1 p-2.5 sm:p-4 items-center justify-center relative h-full overflow-hidden rounded-[14px]"
+            style={{ backgroundColor: 'var(--panel)' }}
+        >
+            {statusMessage && (
+                <div className="absolute inset-0 flex items-center justify-center z-10 f-px text-sm" style={{ backgroundColor: 'var(--scrim)', color: 'var(--ink)' }}>
+                    {statusMessage}
                 </div>
-                <div className={`flex flex-col items-center ${mySymbol === 'O' ? 'border-b-2 border-red-500' : ''}`}>
-                    <span className="text-red-500 font-bold text-xl">{oScore}</span>
-                    <span className="text-xs text-zinc-500">Player O</span>
+            )}
+
+            <div className="w-full flex items-center justify-between mb-2 max-w-[320px]">
+                <h3 className="text-base sm:text-lg font-extrabold m-0" style={{ color: 'var(--ink)' }}>
+                    dots &amp; boxes
+                </h3>
+                <div className="flex items-center gap-2 f-mono text-xs font-bold">
+                    <span className="px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.4px solid var(--dark)' }}>
+                        X: {xScore}
+                    </span>
+                    <span className="px-2 py-0.5 rounded" style={{ backgroundColor: 'var(--coral)', color: 'var(--dark)', border: '1.4px solid var(--dark)' }}>
+                        O: {oScore}
+                    </span>
                 </div>
             </div>
 
-            <div className={`mb-4 text-sm font-bold ${isMyTurn ? "text-green-400 animate-pulse" : "text-slate-500"}`}>
-                {winner ? (winner === mySymbol ? "You Won! 🎉" : "You Lost 😢") : (isMyTurn ? "YOUR TURN (Complete a box to keep turn!)" : "OPPONENT'S TURN")}
+            <div className="f-px text-[10px] mb-2" style={{ color: isMyTurn ? 'var(--acc)' : 'var(--dim)' }}>
+                {winner ? (winner === mySymbol ? 'you won!' : 'you lost') : isMyTurn ? 'your turn (complete a box!)' : 'their turn'}
             </div>
 
-            <div className="flex flex-col bg-black p-4 rounded-lg border border-white/10 select-none">
-               {/* 6 ROWS OF DOTS */}
-               {Array.from({ length: 6 }).map((_, r) => (
-                   <React.Fragment key={r}>
-                       {/* ROW OF DOTS + H-LINES */}
-                       <div className="flex">
-                           {Array.from({ length: 6 }).map((_, c) => (
-                               <div key={`dot-${r}-${c}`} className="flex items-center">
-                                   <div className="w-2 h-2 md:w-3 md:h-3 bg-white rounded-full z-20 relative"></div>
-                                   {/* Horizontal Line (5 per row) */}
-                                   {c < 5 && (
-                                       <div 
+            <div
+                className="flex flex-col p-3 rounded-[16px] select-none"
+                style={{
+                    backgroundColor: 'var(--panel-2)',
+                    border: 'var(--b) solid var(--acc-line)',
+                    boxShadow: '0 4px 0 0 var(--sh)',
+                }}
+            >
+                {Array.from({ length: 6 }).map((_, r) => (
+                    <React.Fragment key={r}>
+                        <div className="flex">
+                            {Array.from({ length: 6 }).map((_, c) => (
+                                <div key={`dot-${r}-${c}`} className="flex items-center">
+                                    <div
+                                        className="w-2.5 h-2.5 sm:w-3 sm:h-3 rounded-full z-20 relative"
+                                        style={{ backgroundColor: 'var(--ink)' }}
+                                    />
+                                    {c < 5 && (
+                                        <div
                                             onClick={(e) => { e.stopPropagation(); handleHLineClick(r, c); }}
-                                            className={`h-2 md:h-3 w-8 md:w-12 transition-colors cursor-pointer z-10
-                                                ${board.hLines && board.hLines[r * 5 + c] ? 'bg-white' : 'bg-zinc-800 hover:bg-zinc-600'}
-                                            `}
-                                       />
-                                   )}
-                               </div>
-                           ))}
-                       </div>
-                       
-                       {/* ROW OF V-LINES + BOXES (5 rows) */}
-                       {r < 5 && (
-                           <div className="flex">
-                               {Array.from({ length: 6 }).map((_, c) => (
-                                   <React.Fragment key={`vrow-${r}-${c}`}>
-                                       {/* Vertical Line */}
-                                       <div 
+                                            className="h-2.5 sm:h-3 w-8 sm:w-11 transition-colors cursor-pointer z-10 rounded-full"
+                                            style={{
+                                                backgroundColor: board.hLines && board.hLines[r * 5 + c] ? 'var(--ink)' : 'var(--line)',
+                                            }}
+                                        />
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+
+                        {r < 5 && (
+                            <div className="flex">
+                                {Array.from({ length: 6 }).map((_, c) => (
+                                    <React.Fragment key={`vrow-${r}-${c}`}>
+                                        <div
                                             onClick={(e) => { e.stopPropagation(); handleVLineClick(r, c); }}
-                                            className={`w-2 md:w-3 h-8 md:h-12 transition-colors cursor-pointer z-10
-                                                ${board.vLines && board.vLines[r * 6 + c] ? 'bg-white' : 'bg-zinc-800 hover:bg-zinc-600'}
-                                            `}
-                                       />
-                                       {/* Box Content */}
-                                       {c < 5 && (
-                                           <div className="w-8 md:w-12 h-8 md:h-12 flex items-center justify-center bg-transparent">
-                                               {board.boxes && board.boxes[r * 5 + c] && (
-                                                   <span className={`text-xl font-bold ${board.boxes[r * 5 + c] === 'X' ? 'text-blue-500' : 'text-red-500'}`}>
-                                                       {board.boxes[r * 5 + c]}
-                                                   </span>
-                                               )}
-                                           </div>
-                                       )}
-                                   </React.Fragment>
-                               ))}
-                           </div>
-                       )}
-                   </React.Fragment>
-               ))}
+                                            className="w-2.5 sm:w-3 h-8 sm:h-11 transition-colors cursor-pointer z-10 rounded-full"
+                                            style={{
+                                                backgroundColor: board.vLines && board.vLines[r * 6 + c] ? 'var(--ink)' : 'var(--line)',
+                                            }}
+                                        />
+                                        {c < 5 && (
+                                            <div className="w-8 sm:w-11 h-8 sm:h-11 flex items-center justify-center">
+                                                {board.boxes && board.boxes[r * 5 + c] && (
+                                                    <span
+                                                        className="text-lg font-extrabold"
+                                                        style={{ color: board.boxes[r * 5 + c] === 'X' ? 'var(--acc)' : 'var(--coral)' }}
+                                                    >
+                                                        {board.boxes[r * 5 + c]}
+                                                    </span>
+                                                )}
+                                            </div>
+                                        )}
+                                    </React.Fragment>
+                                ))}
+                            </div>
+                        )}
+                    </React.Fragment>
+                ))}
             </div>
         </div>
     );

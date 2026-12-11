@@ -169,7 +169,7 @@ export const LobbyScreen = ({
                 className="f-px inline-block px-2 py-0.5 rounded-[4px] mb-2"
                 style={{ backgroundColor: 'var(--sun)', color: 'var(--dark)', border: '1px solid var(--dark)' }}
               >
-                5 GAMES
+                7 GAMES
               </span>
               <div className="flex items-center gap-2.5">
                 <PixelPal variant={2} size={32} />
@@ -230,7 +230,7 @@ export const LobbyScreen = ({
                 games
               </div>
               <p className="m-0 text-[13px] leading-snug" style={{ color: 'var(--soft)' }}>
-                chess, connect 4, tic-tac-toe, dots &amp; reaction duels
+                chess, connect 4, guess number, tug of war, ttt &amp; more
               </p>
             </div>
             <div className="flex items-center gap-0.5 pt-1">

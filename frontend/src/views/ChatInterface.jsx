@@ -62,6 +62,8 @@ export function ChatInterface({ theme, onToggleTheme }) {
   const isSenderRef = useRef(false);
   const roomIdRef = useRef(null);
   const statusRef = useRef('idle');
+  const mySymbolRef = useRef(null);
+  const [mobilePane, setMobilePane] = useState('split'); // 'split' | 'game' | 'chat'
 
   const [displayName, setDisplayName] = useState(
     () => localStorage.getItem("parallel_username") || localStorage.getItem("guftaguu_username") || ""
@@ -279,20 +281,43 @@ export function ChatInterface({ theme, onToggleTheme }) {
       } else if (gameType === 'reaction') {
         setReactionState('waiting');
         setReactionResult(null);
+      } else if (gameType === 'guessnumber') {
+        setBoard({ secret: null, guesses: [], firstTurn: null });
+      } else if (gameType === 'tugofwar') {
+        setBoard({ position: 0, taps: { X: 0, O: 0 } });
       }
 
       setIncomingRequest(null);
       setWaitingForResponse(false);
       setStatusMessage("");
       setGameWinner(null);
+      setMobilePane('split');
 
       const amIAccepter = socket.id === starterId;
-      if (amIAccepter) {
-        setMySymbol('O');
-        setIsMyTurn(false);
-      } else {
-        setMySymbol('X');
+      const assignedSymbol = amIAccepter ? 'O' : 'X';
+      mySymbolRef.current = assignedSymbol;
+      setMySymbol(assignedSymbol);
+
+      if (gameType === 'guessnumber') {
+        if (!amIAccepter) {
+          const secret = Math.floor(Math.random() * 100) + 1;
+          const firstTurn = Math.random() < 0.5 ? 'X' : 'O';
+          setBoard({ secret, guesses: [], firstTurn });
+          setIsMyTurn(firstTurn === 'X');
+          socket.emit("make_move", {
+            roomId: roomIdRef.current,
+            index: 0,
+            symbol: 'X',
+            gameType: 'guessnumber',
+            extraData: { game: 'guessnumber', init: true, secret, firstTurn },
+          });
+        } else {
+          setIsMyTurn(false);
+        }
+      } else if (gameType === 'tugofwar') {
         setIsMyTurn(true);
+      } else {
+        setIsMyTurn(!amIAccepter);
       }
     });
 
@@ -306,6 +331,32 @@ export function ChatInterface({ theme, onToggleTheme }) {
       if (extraData && extraData.game === 'chess') {
         setBoard(extraData.gameState);
         setIsMyTurn(true);
+      } else if (extraData && extraData.game === 'guessnumber') {
+        if (extraData.init) {
+          setBoard({ secret: extraData.secret, guesses: [], firstTurn: extraData.firstTurn });
+          setIsMyTurn(extraData.firstTurn === mySymbolRef.current);
+        } else if (typeof extraData.guess === 'number') {
+          setBoard((prev) => {
+            const nextGuesses = [{ value: extraData.guess, symbol }, ...(prev?.guesses || [])];
+            if (prev?.secret !== null && extraData.guess === prev.secret) {
+              setGameWinner(symbol);
+            }
+            return { ...prev, guesses: nextGuesses };
+          });
+          setIsMyTurn(true);
+        }
+      } else if (extraData && extraData.game === 'tugofwar') {
+        setBoard((prev) => {
+          const curPos = typeof prev?.position === 'number' ? prev.position : 0;
+          const delta = symbol === 'X' ? -1 : 1;
+          const nextPos = curPos + delta;
+          const prevTaps = prev?.taps || { X: 0, O: 0 };
+          const nextTaps = { ...prevTaps, [symbol]: (prevTaps[symbol] || 0) + 1 };
+          if (Math.abs(nextPos) >= 16) {
+            setGameWinner(nextPos <= -16 ? 'X' : 'O');
+          }
+          return { position: nextPos, taps: nextTaps };
+        });
       } else if (extraData && extraData.game === 'dotsboxes') {
         const { type, index: i } = extraData;
         setBoard((prev) => {
@@ -535,6 +586,32 @@ export function ChatInterface({ theme, onToggleTheme }) {
       setBoard(indexOrData);
       setIsMyTurn(false);
       getSocket().emit("make_move", { roomId, index: 0, symbol: mySymbol, gameType: activeGameType, extraData: { game: 'chess', gameState: indexOrData } });
+    } else if (activeGameType === 'guessnumber') {
+      const guess = indexOrData?.guess;
+      if (typeof guess !== 'number') return;
+      setBoard((prev) => {
+        const nextGuesses = [{ value: guess, symbol: mySymbol }, ...(prev?.guesses || [])];
+        if (prev?.secret !== null && guess === prev.secret) {
+          setGameWinner(mySymbol);
+        } else {
+          setIsMyTurn(false);
+        }
+        return { ...prev, guesses: nextGuesses };
+      });
+      getSocket().emit("make_move", { roomId, index: 0, symbol: mySymbol, gameType: 'guessnumber', extraData: { game: 'guessnumber', guess } });
+    } else if (activeGameType === 'tugofwar') {
+      setBoard((prev) => {
+        const curPos = typeof prev?.position === 'number' ? prev.position : 0;
+        const delta = mySymbol === 'X' ? -1 : 1;
+        const nextPos = curPos + delta;
+        const prevTaps = prev?.taps || { X: 0, O: 0 };
+        const nextTaps = { ...prevTaps, [mySymbol]: (prevTaps[mySymbol] || 0) + 1 };
+        if (Math.abs(nextPos) >= 16) {
+          setGameWinner(mySymbol);
+        }
+        return { position: nextPos, taps: nextTaps };
+      });
+      getSocket().emit("make_move", { roomId, index: 0, symbol: mySymbol, gameType: 'tugofwar', extraData: { game: 'tugofwar', pull: true } });
     } else if (activeGameType === 'dotsboxes') {
       const { type, index } = indexOrData;
       let boxCompleted = false;
@@ -747,13 +824,39 @@ export function ChatInterface({ theme, onToggleTheme }) {
         </div>
       </div>
 
+      {/* Mobile Split / Game / Chat Switcher when a game is active */}
+      {gameActive && (
+        <div className="md:hidden w-full px-3 pt-2 shrink-0 flex items-center justify-center gap-2">
+          {[
+            { id: 'split', label: '◫ both' },
+            { id: 'game', label: '🎮 game' },
+            { id: 'chat', label: '💬 chat' },
+          ].map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              onClick={() => setMobilePane(tab.id)}
+              className={`arc-btn text-xs py-1 px-3 ${mobilePane === tab.id ? 'lime' : ''}`}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {/* Main Content Area: Game Board (if active) + Chat Log */}
-      <div className="flex-1 w-[min(940px,100%)] mx-auto flex flex-col md:flex-row gap-3 p-3 sm:p-4 overflow-hidden min-h-0">
+      <div className="flex-1 w-[min(960px,100%)] mx-auto flex flex-col md:flex-row gap-3 p-2.5 sm:p-4 overflow-hidden min-h-0">
         {gameActive && (
           <div
-            className="flex flex-col flex-none h-[48%] md:h-auto md:flex-1 min-h-0 relative rounded-[16px] p-2 overflow-hidden"
+            className={`${
+              mobilePane === 'chat'
+                ? 'hidden md:flex'
+                : mobilePane === 'game'
+                ? 'flex flex-1'
+                : 'flex flex-none h-[46dvh]'
+            } md:h-auto md:w-[54%] md:flex-none flex-col min-h-0 relative rounded-[16px] p-1.5 overflow-hidden`}
             style={{
-              backgroundColor: '#12101a',
+              backgroundColor: 'var(--panel)',
               border: 'var(--b) solid var(--acc-line)',
               boxShadow: '0 4px 0 0 var(--sh)',
             }}
@@ -834,7 +937,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         )}
 
         {/* Chat Log + Composer */}
-        <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+        <div className={`${gameActive && mobilePane === 'game' ? 'hidden md:flex' : 'flex'} flex-1 flex-col min-h-0 overflow-hidden`}>
           <div className="flex-1 overflow-y-auto px-1 sm:px-2 py-2 space-y-2.5">
             {/* Dashed System Intro Card (.sys.big) */}
             <div
@@ -1026,6 +1129,10 @@ export function ChatInterface({ theme, onToggleTheme }) {
                 ? 'Dots & Boxes'
                 : incomingRequest === 'reaction'
                 ? 'Reaction Time'
+                : incomingRequest === 'guessnumber'
+                ? 'Guess the Number (Hot & Cold)'
+                : incomingRequest === 'tugofwar'
+                ? 'Tug of War (Tap Battle)'
                 : incomingRequest}
             </p>
             <div className="flex gap-3 justify-center">
@@ -1102,26 +1209,34 @@ export function ChatInterface({ theme, onToggleTheme }) {
             </div>
 
             {!chessSubmenu ? (
-              <div className="grid grid-cols-2 gap-3">
-                <button type="button" onClick={() => sendGameRequest('tictactoe')} className="arc-btn flex-col py-4">
+              <div className="grid grid-cols-2 gap-2.5">
+                <button type="button" onClick={() => sendGameRequest('tictactoe')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
                   <span className="text-2xl">❌⭕</span>
                   <span>tic-tac-toe</span>
                 </button>
-                <button type="button" onClick={() => sendGameRequest('connect4')} className="arc-btn flex-col py-4">
+                <button type="button" onClick={() => sendGameRequest('connect4')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
                   <span className="text-2xl">🔴🟡</span>
                   <span>connect 4</span>
                 </button>
-                <button type="button" onClick={() => sendGameRequest('dotsboxes')} className="arc-btn flex-col py-4">
+                <button type="button" onClick={() => sendGameRequest('guessnumber')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
+                  <span className="text-2xl">🔢</span>
+                  <span>guess number</span>
+                </button>
+                <button type="button" onClick={() => sendGameRequest('tugofwar')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
+                  <span className="text-2xl">🪢</span>
+                  <span>tug of war</span>
+                </button>
+                <button type="button" onClick={() => sendGameRequest('dotsboxes')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
                   <span className="text-2xl">🟦</span>
                   <span>dots &amp; boxes</span>
                 </button>
-                <button type="button" onClick={() => sendGameRequest('reaction')} className="arc-btn flex-col py-4">
+                <button type="button" onClick={() => sendGameRequest('reaction')} className="arc-btn flex-col py-3.5 text-xs sm:text-sm">
                   <span className="text-2xl">⚡</span>
                   <span>reaction</span>
                 </button>
-                <button type="button" onClick={() => setChessSubmenu(true)} className="arc-btn lime col-span-2 flex-col py-4">
+                <button type="button" onClick={() => setChessSubmenu(true)} className="arc-btn lime col-span-2 flex-col py-3.5 text-sm">
                   <span className="text-2xl">♟️</span>
-                  <span>chess</span>
+                  <span>chess (blitz / rapid / unlimited)</span>
                 </button>
               </div>
             ) : (

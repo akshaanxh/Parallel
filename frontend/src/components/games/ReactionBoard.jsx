@@ -3,34 +3,52 @@ import React from 'react';
 export const ReactionBoard = ({ onClick, gameState, result }) => {
     if (result) {
         return (
-            <div className="flex flex-col flex-1 bg-zinc-900 rounded-xl border border-white/10 p-4 items-center justify-center min-h-[300px]">
-                <h3 className="text-2xl font-bold mb-4 text-white">Reaction Result</h3>
-                <div className="text-5xl mb-4">{result.winner === 'me' ? "⚡" : "🐢"}</div>
-                <div className={`text-3xl font-bold mb-2 ${result.winner === 'me' ? 'text-green-400' : 'text-red-500'}`}>
-                    {result.winner === 'me' ? "You Won!" : "Opponent Won"}
+            <div
+                className="flex flex-col flex-1 p-4 items-center justify-center h-full rounded-[14px]"
+                style={{ backgroundColor: 'var(--panel)' }}
+            >
+                <div className="f-px mb-2" style={{ color: 'var(--acc)' }}>
+                    REACTION RESULT
                 </div>
-                <div className="text-xl font-mono text-zinc-400">{result.time}ms</div>
+                <div className="text-5xl mb-3">{result.winner === 'me' ? '⚡' : '🐢'}</div>
+                <div
+                    className="text-2xl sm:text-3xl font-extrabold mb-1"
+                    style={{ color: result.winner === 'me' ? 'var(--acc)' : 'var(--coral)' }}
+                >
+                    {result.winner === 'me' ? 'You Won!' : 'Stranger Won'}
+                </div>
+                <div className="f-mono text-base font-bold" style={{ color: 'var(--soft)' }}>
+                    {result.time}ms
+                </div>
             </div>
         );
     }
 
     return (
-        <div 
-            onMouseDown={gameState === 'ready' ? onClick : null}
-            className={`
-                flex flex-col flex-1 rounded-xl border border-white/10 items-center justify-center min-h-[300px] cursor-pointer transition-colors duration-200 select-none
-                ${gameState === 'waiting' ? 'bg-red-600 hover:bg-red-700' : 'bg-green-500 active:bg-green-600'}
-            `}
+        <div
+            onMouseDown={gameState === 'ready' ? onClick : undefined}
+            onTouchStart={gameState === 'ready' ? (e) => { e.preventDefault(); onClick(); } : undefined}
+            className="flex flex-col flex-1 items-center justify-center h-full cursor-pointer transition-colors duration-150 select-none rounded-[14px] p-4"
+            style={{
+                backgroundColor: gameState === 'waiting' ? 'var(--coral)' : 'var(--lime)',
+                color: 'var(--dark)',
+                border: 'var(--b) solid var(--dark)',
+            }}
         >
             {gameState === 'waiting' ? (
                 <div className="text-center">
-                    <div className="text-6xl mb-4">🔴</div>
-                    <h3 className="text-2xl font-bold text-white uppercase tracking-widest">Wait for Green...</h3>
+                    <div className="text-5xl mb-3">🔴</div>
+                    <h3 className="text-xl sm:text-2xl font-extrabold uppercase tracking-wide m-0">
+                        Wait for Lime...
+                    </h3>
+                    <p className="f-mono text-xs mt-1 opacity-80">don&apos;t tap early!</p>
                 </div>
             ) : (
                 <div className="text-center animate-bounce">
-                    <div className="text-6xl mb-4">🟢</div>
-                    <h3 className="text-3xl font-bold text-black uppercase tracking-widest">CLICK NOW!</h3>
+                    <div className="text-5xl mb-3">⚡</div>
+                    <h3 className="text-2xl sm:text-3xl font-extrabold uppercase tracking-wide m-0">
+                        TAP NOW!
+                    </h3>
                 </div>
             )}
         </div>
@@ -38,4 +56,3 @@ export const ReactionBoard = ({ onClick, gameState, result }) => {
 };
 
 export default ReactionBoard;
-

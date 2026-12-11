@@ -215,20 +215,35 @@ export const ChessBoardGame = ({
     ];
 
     return (
-        <div className="flex flex-col flex-1 bg-zinc-900 rounded-xl border border-white/10 p-2 md:p-4 items-center justify-center relative min-h-[260px] md:min-h-[350px]">
-             {statusMessage && <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-10 font-bold text-white rounded-xl">{statusMessage}</div>}
+        <div
+            className="flex flex-col flex-1 p-2.5 sm:p-4 items-center justify-center relative h-full overflow-hidden rounded-[14px]"
+            style={{ backgroundColor: 'var(--panel)' }}
+        >
+             {statusMessage && (
+                 <div className="absolute inset-0 flex items-center justify-center z-10 f-px text-sm rounded-[14px]" style={{ backgroundColor: 'var(--scrim)', color: 'var(--ink)' }}>
+                     {statusMessage}
+                 </div>
+             )}
              
              {/* PROMOTION DIALOG */}
              {pendingPromotion && (
-                  <div className="absolute inset-0 bg-black/80 flex items-center justify-center z-30 rounded-xl">
-                      <div className="bg-zinc-800 border border-white/10 rounded-2xl p-5 text-center">
-                          <h4 className="text-white font-bold text-lg mb-4">Promote Pawn</h4>
-                          <div className="flex gap-3">
+                  <div className="absolute inset-0 flex items-center justify-center z-30 rounded-[14px]" style={{ backgroundColor: 'var(--scrim)' }}>
+                      <div
+                          className="rounded-[18px] p-5 text-center"
+                          style={{
+                              backgroundColor: 'var(--panel)',
+                              border: 'var(--b) solid var(--acc-line)',
+                              boxShadow: '0 4px 0 0 var(--sh)',
+                          }}
+                      >
+                          <div className="f-px mb-3" style={{ color: 'var(--acc)' }}>PROMOTE PAWN</div>
+                          <div className="flex gap-2.5">
                               {promotionPieces.map(({ piece, label, name }) => (
                                   <button
                                       key={piece}
+                                      type="button"
                                       onClick={() => handlePromotionChoice(piece)}
-                                      className="w-16 h-16 bg-zinc-700 hover:bg-zinc-600 border border-white/10 rounded-xl flex items-center justify-center text-4xl transition-all hover:scale-110 active:scale-95"
+                                      className="arc-btn w-14 h-14 text-3xl p-0"
                                       title={name}
                                   >
                                       {label}
@@ -239,61 +254,86 @@ export const ChessBoardGame = ({
                   </div>
              )}
 
-
-             <div className="w-full flex justify-between items-center mb-2 px-2 max-w-[250px] md:max-w-[320px]">
-                  <h3 className="text-base md:text-xl font-creative-title font-bold text-white uppercase tracking-wider text-gradient-silver">Chess</h3>
-                  <div className={`text-[10px] md:text-xs font-creative-title font-bold px-2 py-1 rounded uppercase tracking-wide transition-all duration-300 ${
-                      isCheck || isMate 
-                          ? 'bg-red-500/20 text-red-400 border border-red-500/30 shadow-[0_0_12px_rgba(239,68,68,0.15)] animate-pulse' 
-                          : 'bg-black/40 text-slate-400 border border-white/5'
-                  }`}>
+             <div className="w-full flex justify-between items-center mb-2 max-w-[270px] sm:max-w-[330px]">
+                  <h3 className="text-base sm:text-lg font-extrabold m-0" style={{ color: 'var(--ink)' }}>
+                      chess
+                  </h3>
+                  <div
+                      className="f-px text-[10px] px-2.5 py-1 rounded-lg"
+                      style={
+                          isCheck || isMate
+                              ? { backgroundColor: 'var(--coral)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                              : isMyTurnNow
+                              ? { backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                              : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
+                      }
+                  >
                       {displayMessage}
                   </div>
               </div>
               
-              <div className="w-full max-w-[250px] md:max-w-[320px] flex flex-col gap-2 mx-auto">
+              <div className="w-full max-w-[270px] sm:max-w-[330px] flex flex-col gap-1.5 mx-auto">
                    {oppTime && (
-                       <div className={`self-end font-creative-title text-base md:text-lg font-bold px-3 py-1.5 rounded-xl border transition-all duration-300 ${
-                           isOppTurn 
-                               ? 'bg-amber-500 text-black border-amber-400 shadow-[0_0_12px_rgba(245,158,11,0.3)] animate-pulse' 
-                               : 'bg-zinc-800/80 text-zinc-300 border-white/5'
-                       }`}>
+                       <div
+                           className="self-end f-mono text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg"
+                           style={
+                               isOppTurn
+                                   ? { backgroundColor: 'var(--sun)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                                   : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
+                           }
+                       >
                            {oppTime}
                        </div>
                    )}
-                   <Chessboard 
-                      options={{
-                          position: game.fen(),
-                          onSquareClick: handleSquareClick,
-                          squareStyles: optionSquares,
-                          boardOrientation: boardOrientation,
-                          allowDragging: false,
-                          darkSquareStyle: { backgroundColor: '#779556' },
-                          lightSquareStyle: { backgroundColor: '#ebecd0' },
-                      }}
-                   />
+                   <div
+                       className="rounded-[12px] overflow-hidden"
+                       style={{
+                           border: 'var(--b) solid var(--acc-line)',
+                           boxShadow: '0 4px 0 0 var(--sh)',
+                       }}
+                   >
+                       <Chessboard 
+                          options={{
+                              position: game.fen(),
+                              onSquareClick: handleSquareClick,
+                              squareStyles: optionSquares,
+                              boardOrientation: boardOrientation,
+                              allowDragging: false,
+                              darkSquareStyle: { backgroundColor: '#86a915' },
+                              lightSquareStyle: { backgroundColor: '#f3eee3' },
+                          }}
+                       />
+                   </div>
                    
                    {/* Bottom Control Bar containing Clocks and Draw Button */}
-                   <div className="w-full flex justify-between items-center mt-2 px-1">
+                   <div className="w-full flex justify-between items-center mt-1.5">
                        {myTime ? (
-                           <div className={`font-creative-title text-base md:text-lg font-bold px-3 py-1.5 rounded-xl border transition-all duration-300 ${
-                               isMyTurnNow 
-                                   ? 'bg-green-500 text-black border-green-400 shadow-[0_0_12px_rgba(34,197,94,0.3)] animate-pulse' 
-                                   : 'bg-zinc-800/80 text-zinc-300 border-white/5'
-                           }`}>
+                           <div
+                               className="f-mono text-xs sm:text-sm font-bold px-2.5 py-1 rounded-lg"
+                               style={
+                                   isMyTurnNow
+                                       ? { backgroundColor: 'var(--lime)', color: 'var(--dark)', border: '1.5px solid var(--dark)' }
+                                       : { backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }
+                               }
+                           >
                                {myTime}
                            </div>
                        ) : (
-                           <div className="text-[10px] text-zinc-400 font-bold uppercase tracking-wider bg-black/40 px-2 py-1 rounded-lg border border-white/5">Unlimited</div>
+                           <div
+                               className="f-px text-[10px] px-2 py-1 rounded-lg"
+                               style={{ backgroundColor: 'var(--panel-2)', color: 'var(--dim)', border: '1.5px solid var(--line-2)' }}
+                           >
+                               unlimited
+                           </div>
                        )}
                        
-                       {/* Draw Offer Button - ALWAYS visible, premium high-contrast style */}
                        {onOfferDraw && !game.isGameOver() && (
                            <button 
+                               type="button"
                                onClick={onOfferDraw}
-                               className="bg-zinc-800 hover:bg-zinc-700 text-zinc-100 hover:text-white border border-white/10 hover:border-white/20 px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 active:scale-95 shadow-md"
+                               className="arc-btn px-3 py-1 text-xs"
                            >
-                               🤝 Offer Draw
+                               🤝 offer draw
                            </button>
                        )}
                    </div>
