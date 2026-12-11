@@ -7,9 +7,9 @@ export const CommunityNote = ({ className = "" }) => {
 
     const handleShare = async () => {
         const shareData = {
-            title: 'Guftaguu — Anonymous Real-Time Chat & Games',
-            text: 'Hey! Check out Guftaguu — a super cozy, anonymous place to chat with people & play games like Chess, Connect 4 and Tic-Tac-Toe!',
-            url: window.location.origin || 'https://guftaguu.vercel.app',
+            title: 'Parallel — strangers. games. one room.',
+            text: 'Hey! Check out Parallel — a super cozy, anonymous place to chat with people & play games like Chess, Connect 4 and Tic-Tac-Toe!',
+            url: window.location.origin || 'https://parallel.vercel.app',
         };
 
         if (navigator.share) {
