@@ -1,99 +1,125 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { Reply } from 'lucide-react';
 
 export const SwipeableMessage = ({ msg, onReply }) => {
-    const [touchStart, setTouchStart] = useState(null);
-    const [touchEnd, setTouchEnd] = useState(null);
     const [translateX, setTranslateX] = useState(0);
+    const touchStartX = useRef(0);
+    const touchCurrentX = useRef(0);
+    const isSwiping = useRef(false);
 
-    const minSwipeDistance = 50;
-
-    const onTouchStart = (e) => {
-        setTouchEnd(null);
-        setTouchStart(e.targetTouches[0].clientX);
+    const handleTouchStart = (e) => {
+        touchStartX.current = e.touches[0].clientX;
+        touchCurrentX.current = e.touches[0].clientX;
+        isSwiping.current = true;
     };
 
-    const onTouchMove = (e) => {
-        setTouchEnd(e.targetTouches[0].clientX);
-        const currentTouch = e.targetTouches[0].clientX;
-        if (touchStart) {
-            const diff = currentTouch - touchStart;
-            if (diff > 0 && diff < 100) {
-                setTranslateX(diff);
-            }
+    const handleTouchMove = (e) => {
+        if (!isSwiping.current) return;
+        touchCurrentX.current = e.touches[0].clientX;
+        const diff = touchCurrentX.current - touchStartX.current;
+
+        if (diff > 0 && diff < 80) {
+            setTranslateX(diff);
         }
     };
 
-    const onTouchEnd = () => {
-        if (!touchStart || !touchEnd) return;
-        const distance = touchStart - touchEnd;
-        const isSwipeRight = distance < -minSwipeDistance;
-
-        if (isSwipeRight) {
+    const handleTouchEnd = () => {
+        isSwiping.current = false;
+        if (translateX > 45) {
             onReply(msg);
+            if (navigator.vibrate) navigator.vibrate(20);
         }
-        
         setTranslateX(0);
-        setTouchStart(null);
-        setTouchEnd(null);
     };
+
+    const isMe = msg.sender === "me";
 
     return (
-        <div 
-            className="relative group touch-pan-y" 
-            onTouchStart={onTouchStart} 
-            onTouchMove={onTouchMove} 
-            onTouchEnd={onTouchEnd}
+        <div
+            className="relative group flex items-center select-text anim-rise"
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
         >
-            <div 
-                className="absolute left-0 top-1/2 -translate-y-1/2 text-zinc-500 transition-opacity duration-300"
-                style={{ opacity: translateX > 20 ? 1 : 0, transform: `translateX(10px)` }}
+            {/* Swipe Reply Indicator */}
+            <div
+                className={`absolute left-0 transition-opacity duration-200 flex items-center justify-center ${translateX > 20 ? 'opacity-100' : 'opacity-0'}`}
+                style={{ transform: `translateX(${Math.min(translateX - 28, 12)}px)`, color: 'var(--acc)' }}
             >
-                <Reply size={20} />
+                <Reply size={18} />
             </div>
 
-            <div 
-                className={`flex w-full transition-transform duration-200 ease-out ${msg.sender === "me" ? "justify-end" : "justify-start"}`}
+            <div
+                className={`flex w-full ${isMe ? "justify-end" : "justify-start"} transition-transform duration-150 ease-out`}
                 style={{ transform: `translateX(${translateX}px)` }}
             >
-                {msg.sender !== "me" && (
-                    <button 
+                {/* Hover Reply Button (for Stranger messages) */}
+                {!isMe && (
+                    <button
+                        type="button"
                         onClick={() => onReply(msg)}
-                        className="hidden md:flex opacity-0 group-hover:opacity-100 items-center justify-center text-zinc-500 hover:text-white px-2 transition-all"
+                        className="hidden md:flex opacity-0 group-hover:opacity-100 items-center justify-center px-2 transition-opacity bg-transparent border-0 cursor-pointer"
+                        style={{ color: 'var(--dim)' }}
                         title="Reply"
                     >
-                        <Reply size={16} />
+                        <Reply size={15} />
                     </button>
                 )}
 
-                <div className={`max-w-[85%] relative flex flex-col ${msg.sender === "me" ? "items-end" : "items-start"}`}>
-                    
+                <div className={`max-w-[80%] sm:max-w-[70%] flex flex-col ${isMe ? "items-end" : "items-start"}`}>
+                    {/* Quoted Reply Context */}
                     {msg.replyTo && (
-                        <div className={`
-                            mb-1 text-xs px-3 py-2 rounded-lg border-l-4 w-full max-w-full truncate opacity-80 select-none
-                            ${msg.sender === "me" 
-                                ? "bg-zinc-200 text-black border-zinc-400" 
-                                : "bg-zinc-800 text-zinc-300 border-zinc-500"}
-                        `}>
-                            <div className="font-bold mb-0.5 text-[10px] uppercase">
-                                {msg.replyTo.sender === "me" ? "You" : "Stranger"}
-                            </div>
-                            <div className="truncate">{msg.replyTo.text}</div>
+                        <div
+                            className="text-xs px-3 py-1.5 rounded-xl mb-1 flex flex-col max-w-full"
+                            style={{
+                                backgroundColor: 'var(--panel)',
+                                border: '1px dashed var(--line-2)',
+                                borderLeft: '3px solid var(--acc)',
+                                color: 'var(--soft)',
+                            }}
+                        >
+                            <span className="f-px text-[9px]" style={{ color: 'var(--acc)' }}>
+                                {msg.replyTo.sender === "me" ? "you" : "stranger"}
+                            </span>
+                            <span className="truncate max-w-[200px] sm:max-w-[260px]">{msg.replyTo.text}</span>
                         </div>
                     )}
 
-                    <div className={`px-4 py-2 md:px-5 md:py-3 rounded-2xl text-sm leading-relaxed ${msg.sender === "me" ? "bg-white text-black rounded-tr-sm" : "bg-zinc-800 text-zinc-100 border border-white/5 rounded-tl-sm"}`}>
+                    {/* Message Bubble */}
+                    <div
+                        className="px-3.5 py-2.5 rounded-[14px] text-[14.5px] leading-snug break-words"
+                        style={
+                            isMe
+                                ? {
+                                      backgroundColor: 'var(--lime)',
+                                      color: 'var(--dark)',
+                                      border: 'var(--b) solid var(--dark)',
+                                      boxShadow: '0 2px 0 0 var(--lime-d)',
+                                      borderTopRightRadius: '4px',
+                                  }
+                                : {
+                                      backgroundColor: 'var(--panel-2)',
+                                      color: 'var(--ink)',
+                                      border: 'var(--b) solid var(--line-2)',
+                                      boxShadow: '0 2px 0 0 var(--line)',
+                                      borderTopLeftRadius: '4px',
+                                  }
+                        }
+                    >
                         {msg.text}
                     </div>
                 </div>
 
-                {msg.sender === "me" && (
-                     <button 
+                {/* Hover Reply Button (for My messages) */}
+                {isMe && (
+                    <button
+                        type="button"
                         onClick={() => onReply(msg)}
-                        className="hidden md:flex opacity-0 group-hover:opacity-100 items-center justify-center text-zinc-500 hover:text-white px-2 transition-all"
+                        className="hidden md:flex opacity-0 group-hover:opacity-100 items-center justify-center px-2 transition-opacity bg-transparent border-0 cursor-pointer"
+                        style={{ color: 'var(--dim)' }}
                         title="Reply"
                     >
-                        <Reply size={16} />
+                        <Reply size={15} />
                     </button>
                 )}
             </div>
@@ -102,6 +128,3 @@ export const SwipeableMessage = ({ msg, onReply }) => {
 };
 
 export default SwipeableMessage;
-
-
-
