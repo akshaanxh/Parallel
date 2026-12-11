@@ -52,8 +52,9 @@ const ConnectionStatusBanner = ({ isConnected, isReconnecting, show }) => {
 };
 
 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-const SERVER_URL = isLocal ? 'http://localhost:3001' : 'https://guftaguu-backend.onrender.com';
-const API_URL = isLocal ? 'http://localhost:3002' : 'https://guftaguu-backend.onrender.com';
+const PROD_BACKEND_URL = import.meta.env.VITE_BACKEND_URL || 'https://guftaguu-backend.onrender.com';
+const SERVER_URL = isLocal ? 'http://localhost:3001' : PROD_BACKEND_URL;
+const API_URL = isLocal ? 'http://localhost:3002' : PROD_BACKEND_URL;
 
 export function ChatInterface({ theme, onToggleTheme }) {
   const socketRef = useRef();
