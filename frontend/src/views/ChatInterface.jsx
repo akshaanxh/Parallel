@@ -6,7 +6,7 @@ import { Analytics } from "@vercel/analytics/react";
 
 // Components
 import { LobbyScreen } from './LobbyScreen';
-import { PixelPal, getPalIndexFromSeed } from '../components/PixelPal';
+import { PixelPal, getPalIndexFromSeed, getRandomToon, getToonFromSeed } from '../components/PixelPal';
 import { SwipeableMessage } from '../components/SwipeableMessage';
 import { GameBoard } from '../components/games/GameBoard';
 import { ChessBoardGame } from '../components/games/ChessBoardGame';
@@ -68,6 +68,24 @@ export function ChatInterface({ theme, onToggleTheme }) {
   const [displayName, setDisplayName] = useState(
     () => localStorage.getItem("parallel_username") || localStorage.getItem("guftaguu_username") || ""
   );
+  const [toon, setToon] = useState(() => {
+    try {
+      const saved = localStorage.getItem("parallel_toon");
+      if (saved) return JSON.parse(saved);
+    } catch {}
+    return getRandomToon();
+  });
+  const handleChangeToon = (nextToon) => {
+    setToon(nextToon);
+    localStorage.setItem("parallel_toon", JSON.stringify(nextToon));
+  };
+
+  // 5-Person Crowd Room State
+  const [crowdKey, setCrowdKey] = useState(null);
+  const [crowdMembers, setCrowdMembers] = useState([]);
+  const [crowdMessages, setCrowdMessages] = useState([]);
+  const [myCountry, setMyCountry] = useState('IN');
+
   const [isReconnecting, setIsReconnecting] = useState(false);
 
   // State
@@ -397,6 +415,28 @@ export function ChatInterface({ theme, onToggleTheme }) {
       setReactionResult({ winner: winnerId === socket.id ? 'me' : 'opponent', time });
     });
 
+    // ── 5-Person Crowd Room Events ─────────────────────────────────────────
+    socket.on('crowd_joined', ({ roomId: cRoomId, roomKey: cKey, members }) => {
+      setRoomId(cRoomId);
+      setCrowdKey(cKey);
+      setCrowdMembers(Array.isArray(members) ? members : []);
+      setCrowdMessages([]);
+      setStatus("crowd");
+      playConnectSound();
+    });
+
+    socket.on('crowd_members', ({ members }) => {
+      if (Array.isArray(members)) setCrowdMembers(members);
+    });
+
+    socket.on('crowd_message', (msg) => {
+      setCrowdMessages((prev) => [...prev, { ...msg, sender: 'other' }]);
+    });
+
+    socket.on('crowd_system', (text) => {
+      setCrowdMessages((prev) => [...prev, { system: true, text }]);
+    });
+
     return () => {
       clearInterval(heartbeatInterval);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
@@ -471,14 +511,55 @@ export function ChatInterface({ theme, onToggleTheme }) {
     setDrawStatusMessage("");
   };
 
-  const handleLobbyStart = ({ name }) => {
+  const handleLobbyStart = ({ name, mode, toon: chosenToon, roomKey, country }) => {
     localStorage.setItem("parallel_username", name);
     setDisplayName(name);
+    if (chosenToon) handleChangeToon(chosenToon);
+    if (country) setMyCountry(country);
+
     if (socketRef.current && socketRef.current.auth) {
       socketRef.current.auth.name = name;
     }
-    setStatus("searching");
-    getSocket().emit("find_match");
+
+    if (mode === 'crowd_vibe' || mode === 'crowd_country') {
+      setCrowdKey(roomKey);
+      setStatus("searching");
+      getSocket().emit("join_crowd", {
+        roomKey,
+        name,
+        toon: chosenToon || toon,
+        country: country || myCountry,
+      });
+    } else {
+      setStatus("searching");
+      getSocket().emit("find_match");
+    }
+  };
+
+  const handleLeaveCrowd = () => {
+    getSocket().emit("leave_crowd", {});
+    setCrowdMembers([]);
+    setCrowdMessages([]);
+    setCrowdKey(null);
+    resetAll();
+  };
+
+  const sendCrowdMessage = (e) => {
+    e.preventDefault();
+    if (!message.trim() || status !== 'crowd' || !roomId) return;
+    const text = message.trim();
+    setCrowdMessages((prev) => [
+      ...prev,
+      { sender: 'me', name: displayName || 'You', toon, country: myCountry, text },
+    ]);
+    getSocket().emit("crowd_message", {
+      roomId,
+      text,
+      name: displayName || 'Stranger',
+      toon,
+      country: myCountry,
+    });
+    setMessage("");
   };
 
   const handleCancelSearch = () => {
@@ -663,6 +744,8 @@ export function ChatInterface({ theme, onToggleTheme }) {
         <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={false} />
         <LobbyScreen
           initialName={displayName}
+          toon={toon}
+          onChangeToon={handleChangeToon}
           theme={theme}
           onToggleTheme={onToggleTheme}
           onStart={handleLobbyStart}
@@ -681,7 +764,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         <div className="w-full max-w-xs mb-6">
           <div className="relative h-14 arc-floor overflow-hidden flex items-end justify-center">
             <div className="mb-[1px]">
-              <PixelPal variant={myPal} size={38} walking />
+              <PixelPal toon={toon} size={40} walking />
             </div>
           </div>
         </div>
@@ -706,6 +789,183 @@ export function ChatInterface({ theme, onToggleTheme }) {
         >
           cancel
         </button>
+        <Analytics />
+      </div>
+    );
+  }
+
+  // 2.5. 5-PERSON CROWD ROOM (CATEGORY OR COUNTRY)
+  if (status === "crowd") {
+    const roomLabel = crowdKey
+      ? crowdKey.startsWith('vibe:')
+        ? `#${crowdKey.replace('vibe:', '').toUpperCase()}`
+        : `COUNTRY · ${crowdKey.replace('country:', '').toUpperCase()}`
+      : '5-ROOM';
+
+    return (
+      <div className="h-[100dvh] flex flex-col overflow-hidden">
+        <ConnectionStatusBanner isConnected={isConnected} isReconnecting={isReconnecting} show={true} />
+
+        {/* Crowd Room Header */}
+        <header className="arc-bar shrink-0">
+          <div className="arc-bar-inner">
+            <div className="flex items-center gap-3 min-w-0">
+              <button
+                type="button"
+                onClick={handleLeaveCrowd}
+                className="arc-btn px-2.5 py-2 shrink-0"
+                title="Back to lobby"
+              >
+                <ArrowLeft size={16} />
+              </button>
+              <div className="min-w-0">
+                <div className="f-px leading-none mb-1" style={{ color: 'var(--acc)' }}>
+                  5-ROOM · {roomLabel}
+                </div>
+                <div className="text-xs sm:text-sm font-bold truncate" style={{ color: 'var(--ink)' }}>
+                  {crowdMembers.length}/5 people inside
+                </div>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => setShowReportModal(true)}
+                className="arc-btn px-2.5 py-1.5 text-xs"
+                title="Report issue"
+              >
+                <Flag size={14} />
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  getSocket().emit("join_crowd", {
+                    roomKey: crowdKey,
+                    name: displayName || 'Stranger',
+                    toon,
+                    country: myCountry,
+                  });
+                }}
+                className="arc-btn lime text-xs sm:text-sm px-3.5 py-1.5"
+              >
+                <span>switch</span>
+                <span className="arr">→</span>
+              </button>
+            </div>
+          </div>
+        </header>
+
+        {/* 5-Seat Pixel Stage */}
+        <div
+          className="w-full shrink-0 arc-floor py-2.5 px-3 overflow-x-auto"
+          style={{ backgroundColor: 'var(--panel)' }}
+        >
+          <div className="w-[min(860px,100%)] mx-auto flex items-end justify-center gap-4 sm:gap-8">
+            {Array.from({ length: 5 }).map((_, idx) => {
+              const member = crowdMembers[idx];
+              if (!member) {
+                return (
+                  <div key={`empty-${idx}`} className="flex flex-col items-center opacity-40">
+                    <div
+                      className="w-9 h-9 rounded-xl flex items-center justify-center f-px text-[10px]"
+                      style={{ border: '1.5px dashed var(--line-2)', color: 'var(--dim)' }}
+                    >
+                      +
+                    </div>
+                    <span className="f-px text-[9px] mt-1" style={{ color: 'var(--dim)' }}>
+                      open
+                    </span>
+                  </div>
+                );
+              }
+              const mToon = member.toon && member.toon.color ? member.toon : getToonFromSeed(member.name || member.userId);
+              return (
+                <div key={member.userId || idx} className="flex flex-col items-center anim-drop shrink-0">
+                  <PixelPal toon={mToon} size={36} />
+                  <div className="flex items-center gap-1 mt-1">
+                    {member.country && <span className="arc-ccb text-[9px]">{member.country}</span>}
+                    <span className="f-px text-[10px] max-w-[70px] truncate" style={{ color: 'var(--ink)' }}>
+                      {member.name}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Crowd Chat Log + Composer */}
+        <div className="flex-1 w-[min(860px,100%)] mx-auto flex flex-col min-h-0 p-3 sm:p-4 overflow-hidden">
+          <div className="flex-1 overflow-y-auto px-1 py-2 space-y-2.5">
+            <div
+              className="mx-auto max-w-md text-center rounded-[14px] px-4 py-3 text-[13px] font-semibold leading-snug mb-3"
+              style={{
+                backgroundColor: 'var(--panel)',
+                border: '1.6px dashed var(--line-2)',
+                color: 'var(--ink)',
+              }}
+            >
+              welcome to the 5-person <strong style={{ color: 'var(--acc)' }}>{roomLabel}</strong> room! up to 5 strangers matched by your pick.
+            </div>
+
+            {crowdMessages.map((m, idx) =>
+              m.system ? (
+                <div key={idx} className="text-center f-mono text-xs py-1" style={{ color: 'var(--dim)' }}>
+                  &gt; {m.text}
+                </div>
+              ) : (
+                <div
+                  key={idx}
+                  className={`flex flex-col ${m.sender === 'me' ? 'items-end' : 'items-start'} anim-rise`}
+                >
+                  <span className="f-px text-[9px] mb-1 px-1" style={{ color: 'var(--dim)' }}>
+                    {m.country ? `[${m.country}] ` : ''}
+                    {m.name}
+                  </span>
+                  <div
+                    className="px-3.5 py-2.5 rounded-[14px] text-[14.5px] leading-snug max-w-[82%] break-words"
+                    style={
+                      m.sender === 'me'
+                        ? {
+                            backgroundColor: 'var(--lime)',
+                            color: 'var(--dark)',
+                            border: 'var(--b) solid var(--dark)',
+                            boxShadow: '0 2px 0 0 var(--lime-d)',
+                            borderTopRightRadius: '4px',
+                          }
+                        : {
+                            backgroundColor: 'var(--panel-2)',
+                            color: 'var(--ink)',
+                            border: 'var(--b) solid var(--line-2)',
+                            boxShadow: '0 2px 0 0 var(--line)',
+                            borderTopLeftRadius: '4px',
+                          }
+                    }
+                  >
+                    {m.text}
+                  </div>
+                </div>
+              )
+            )}
+            <div ref={messagesEndRef} />
+          </div>
+
+          <form onSubmit={sendCrowdMessage} className="shrink-0 pt-2 flex items-center gap-2">
+            <input
+              type="text"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={`message ${roomLabel.toLowerCase()} room...`}
+              className="arc-input flex-1"
+            />
+            <button type="submit" disabled={!message.trim()} className="arc-btn lime px-5 py-3 text-sm shrink-0">
+              <span>send</span>
+              <span className="arr">→</span>
+            </button>
+          </form>
+        </div>
+
         <Analytics />
       </div>
     );
@@ -790,7 +1050,7 @@ export function ChatInterface({ theme, onToggleTheme }) {
         <div className="w-[min(860px,100%)] mx-auto flex items-center justify-center gap-6 sm:gap-12">
           {/* Me */}
           <div className="flex flex-col items-center anim-drop">
-            <PixelPal variant={myPal} size={38} />
+            <PixelPal toon={toon} size={38} />
             <div className="flex items-center gap-1.5 mt-1">
               <span className="arc-ccb">YOU</span>
               <span className="f-px text-[10px]" style={{ color: 'var(--acc)' }}>

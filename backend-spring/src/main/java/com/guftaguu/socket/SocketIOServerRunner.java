@@ -174,6 +174,19 @@ public class SocketIOServerRunner implements CommandLineRunner {
         String roomId = state.getRoom(myUserId);
 
         if (roomId != null) {
+            if (state.isCrowdRoom(roomId)) {
+                SessionStateService.CrowdRoom room = state.leaveCrowdRoom(myUserId);
+                if (room != null) {
+                    server.getRoomOperations(room.roomId).sendEvent("crowd_members", Map.of(
+                        "roomId", room.roomId,
+                        "members", room.memberList()
+                    ));
+                    server.getRoomOperations(room.roomId).sendEvent("crowd_system", user.getName() + " disconnected");
+                }
+                state.removeUser(myUserId);
+                return;
+            }
+
             log.info("⏳ User {} disconnected from room {}. 60s reconnection window started.", myUserId, roomId);
 
             // Notify partner of disconnection (exclude the disconnecting client)

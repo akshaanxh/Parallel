@@ -53,6 +53,28 @@ public class MessagingHandler {
                 .sendEvent("receive_message", client, message);
         });
 
+        // ── crowd_message (5-person room chat) ───────────────────────────────
+        server.addEventListener("crowd_message", Map.class, (client, data, ack) -> {
+            String roomId = (String) data.get("roomId");
+            if (roomId == null || !client.getAllRooms().contains(roomId)) return;
+
+            String myUserId = state.getUserIdBySocket(client.getSessionId());
+            String text = data.get("text") != null ? data.get("text").toString() : "";
+            if (text.trim().isEmpty()) return;
+
+            String name = data.get("name") != null ? data.get("name").toString() : "Stranger";
+            Object toon = data.get("toon");
+            String country = data.get("country") != null ? data.get("country").toString() : "";
+
+            client.getNamespace().getRoomOperations(roomId).sendEvent("crowd_message", client, Map.of(
+                "senderId", myUserId != null ? myUserId : "",
+                "name", name,
+                "toon", toon != null ? toon : Map.of(),
+                "country", country,
+                "text", text
+            ));
+        });
+
         // ── typing ───────────────────────────────────────────────────────────
         server.addEventListener("typing", Map.class, (client, data, ack) -> {
             String roomId    = (String) data.get("roomId");

@@ -1,36 +1,78 @@
 import React from 'react';
 
-export const PAL_PALETTES = [
-  { body: '#8CE99A', cheek: '#FF8787', hat: '#FFD23F', ear: 'frog' },   // lime frog
-  { body: '#74C0FC', cheek: '#FFA8A8', hat: '#C6F432', ear: 'horns' },  // sky creature
-  { body: '#F783AC', cheek: '#FFE066', hat: '#58C8FF', ear: 'cat' },    // pink cat
-  { body: '#B197FC', cheek: '#FFA8A8', hat: '#FFD23F', ear: 'bunny' },  // lavender bunny
-  { body: '#FFD43B', cheek: '#FF6B4A', hat: '#8CE99A', ear: 'bear' },   // sun bear
-  { body: '#FF8787', cheek: '#FFE066', hat: '#74C0FC', ear: 'sprout' }, // coral sprout
-  { body: '#63E6BE', cheek: '#FF8787', hat: '#B197FC', ear: 'cat' },    // mint cat
-  { body: '#D0BFFF', cheek: '#FF8787', hat: '#C6F432', ear: 'crown' },  // royal pal
-  { body: '#FFA94D', cheek: '#FF6B4A', hat: '#58C8FF', ear: 'bear' },   // tangerine
-  { body: '#A9E34B', cheek: '#FF8787', hat: '#FF6B4A', ear: 'horns' },  // lime pal
+export const TOON_SHAPES = ['blob', 'cat', 'frog', 'shroom', 'ghost'];
+export const TOON_COLORS = [
+  '#c6f432', // piixpal lime
+  '#4cc9f0', // sky cyan
+  '#ff7aa8', // bubblegum pink
+  '#ffd23f', // arcade sun
+  '#b197fc', // lavender
+  '#ff8a3d', // tangerine
+  '#63e6be', // mint
+  '#a9e34b', // moss
+  '#ff6b4a', // coral
+  '#ffffff', // paper white
 ];
+export const TOON_EYES = ['shine', 'tall', 'dot', 'shades', 'sleepy'];
+export const TOON_MOUTHS = ['smile', 'cat', 'open', 'fang', 'flat'];
+export const TOON_HATS = ['none', 'crown', 'sprout', 'horns', 'halo', 'beanie', 'headphones', 'antenna'];
 
-// Deterministic hash from a string to pick a consistent creature palette
+export function getRandomToon() {
+  return {
+    shape: TOON_SHAPES[Math.floor(Math.random() * TOON_SHAPES.length)],
+    color: TOON_COLORS[Math.floor(Math.random() * TOON_COLORS.length)],
+    eyes: TOON_EYES[Math.floor(Math.random() * TOON_EYES.length)],
+    mouth: TOON_MOUTHS[Math.floor(Math.random() * TOON_MOUTHS.length)],
+    hat: TOON_HATS[Math.floor(Math.random() * TOON_HATS.length)],
+    cheeks: Math.random() > 0.25,
+  };
+}
+
+export function getToonFromSeed(seed = 'parallel') {
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) {
+    h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  }
+  return {
+    shape: TOON_SHAPES[h % TOON_SHAPES.length],
+    color: TOON_COLORS[(h >> 3) % TOON_COLORS.length],
+    eyes: TOON_EYES[(h >> 6) % TOON_EYES.length],
+    mouth: TOON_MOUTHS[(h >> 9) % TOON_MOUTHS.length],
+    hat: TOON_HATS[(h >> 12) % TOON_HATS.length],
+    cheeks: true,
+  };
+}
+
 export function getPalIndexFromSeed(seed = 'parallel') {
   let h = 0;
   for (let i = 0; i < seed.length; i++) {
     h = (h * 31 + seed.charCodeAt(i)) >>> 0;
   }
-  return h % PAL_PALETTES.length;
+  return h % TOON_COLORS.length;
 }
 
 export const PixelPal = ({
+  toon,
   variant = 0,
-  size = 36,
+  size = 38,
   flip = false,
   className = '',
   walking = false,
 }) => {
-  const pal = PAL_PALETTES[Math.abs(variant) % PAL_PALETTES.length];
-  const dark = '#17121f';
+  // Support either explicit `toon` object or numeric `variant`
+  const resolved = toon || {
+    shape: TOON_SHAPES[Math.abs(variant) % TOON_SHAPES.length],
+    color: TOON_COLORS[Math.abs(variant) % TOON_COLORS.length],
+    eyes: TOON_EYES[Math.abs(variant) % TOON_EYES.length],
+    mouth: TOON_MOUTHS[Math.abs(variant) % TOON_MOUTHS.length],
+    hat: TOON_HATS[Math.abs(variant) % TOON_HATS.length],
+    cheeks: true,
+  };
+
+  const ink = '#1b1226';
+  const body = resolved.color || '#c6f432';
+  const cheek = '#ff7aa8';
+  const hatColor = body === '#ffd23f' ? '#4cc9f0' : '#ffd23f';
 
   return (
     <svg
@@ -41,113 +83,207 @@ export const PixelPal = ({
       className={`inline-block shrink-0 select-none ${walking ? 'animate-bounce' : ''} ${className}`}
       style={{
         transform: flip ? 'scaleX(-1)' : undefined,
-        animationDuration: walking ? '0.55s' : undefined,
+        animationDuration: walking ? '0.52s' : undefined,
       }}
       aria-hidden="true"
     >
-      {/* Ears / Topper */}
-      {pal.ear === 'cat' && (
+      {/* SHAPE TOPPERS (Cat ears / Frog eyes / Shroom cap) */}
+      {resolved.shape === 'cat' && (
         <>
-          <rect x="3" y="2" width="2" height="2" fill={dark} />
-          <rect x="11" y="2" width="2" height="2" fill={dark} />
-          <rect x="4" y="3" width="1" height="2" fill={pal.body} />
-          <rect x="11" y="3" width="1" height="2" fill={pal.body} />
+          <rect x="3" y="2" width="2" height="3" fill={ink} />
+          <rect x="11" y="2" width="2" height="3" fill={ink} />
+          <rect x="4" y="3" width="1" height="2" fill={body} />
+          <rect x="11" y="3" width="1" height="2" fill={body} />
         </>
       )}
-      {pal.ear === 'bunny' && (
+      {resolved.shape === 'frog' && (
         <>
-          <rect x="4" y="1" width="2" height="4" fill={dark} />
-          <rect x="10" y="1" width="2" height="4" fill={dark} />
-          <rect x="5" y="2" width="1" height="3" fill={pal.body} />
-          <rect x="10" y="2" width="1" height="3" fill={pal.body} />
+          <rect x="3" y="3" width="3" height="2" fill={ink} />
+          <rect x="10" y="3" width="3" height="2" fill={ink} />
+          <rect x="4" y="4" width="2" height="1" fill={body} />
+          <rect x="10" y="4" width="2" height="1" fill={body} />
         </>
       )}
-      {pal.ear === 'horns' && (
+      {resolved.shape === 'shroom' && (
         <>
-          <rect x="3" y="2" width="2" height="3" fill={pal.hat} />
-          <rect x="11" y="2" width="2" height="3" fill={pal.hat} />
-          <rect x="3" y="2" width="1" height="1" fill={dark} />
-          <rect x="12" y="2" width="1" height="1" fill={dark} />
+          <rect x="2" y="3" width="12" height="3" fill={ink} />
+          <rect x="3" y="4" width="10" height="2" fill="#ff6b4a" />
+          <rect x="5" y="4" width="2" height="1" fill="#ffffff" />
+          <rect x="10" y="4" width="1" height="1" fill="#ffffff" />
         </>
       )}
-      {pal.ear === 'sprout' && (
+
+      {/* HATS / ACCESSORIES */}
+      {resolved.hat === 'crown' && (
+        <>
+          <rect x="5" y="1" width="6" height="3" fill={ink} />
+          <rect x="5" y="2" width="6" height="2" fill="#ffd23f" />
+          <rect x="6" y="1" width="1" height="1" fill="#ffd23f" />
+          <rect x="9" y="1" width="1" height="1" fill="#ffd23f" />
+        </>
+      )}
+      {resolved.hat === 'sprout' && (
         <>
           <rect x="7" y="1" width="2" height="3" fill="#4d6b00" />
-          <rect x="6" y="1" width="4" height="1" fill={pal.hat} />
+          <rect x="5" y="1" width="2" height="1" fill="#c6f432" />
+          <rect x="9" y="1" width="2" height="1" fill="#c6f432" />
         </>
       )}
-      {pal.ear === 'crown' && (
+      {resolved.hat === 'horns' && (
         <>
-          <rect x="5" y="1" width="6" height="3" fill={pal.hat} />
-          <rect x="5" y="1" width="1" height="1" fill={dark} />
-          <rect x="10" y="1" width="1" height="1" fill={dark} />
-          <rect x="7" y="1" width="2" height="1" fill={dark} />
+          <rect x="3" y="1" width="2" height="3" fill={ink} />
+          <rect x="11" y="1" width="2" height="3" fill={ink} />
+          <rect x="3" y="2" width="1" height="2" fill="#ff6b4a" />
+          <rect x="12" y="2" width="1" height="2" fill="#ff6b4a" />
         </>
       )}
-      {pal.ear === 'bear' && (
+      {resolved.hat === 'halo' && (
         <>
-          <rect x="3" y="3" width="2" height="2" fill={dark} />
-          <rect x="11" y="3" width="2" height="2" fill={dark} />
-          <rect x="4" y="4" width="1" height="1" fill={pal.body} />
-          <rect x="11" y="4" width="1" height="1" fill={pal.body} />
+          <rect x="5" y="1" width="6" height="1" fill="#ffd23f" />
+          <rect x="4" y="2" width="1" height="1" fill="#ffd23f" />
+          <rect x="11" y="2" width="1" height="1" fill="#ffd23f" />
         </>
       )}
-      {pal.ear === 'frog' && (
+      {resolved.hat === 'beanie' && (
         <>
-          <rect x="3" y="3" width="3" height="2" fill={dark} />
-          <rect x="10" y="3" width="3" height="2" fill={dark} />
-          <rect x="4" y="4" width="2" height="1" fill={pal.body} />
-          <rect x="10" y="4" width="2" height="1" fill={pal.body} />
+          <rect x="4" y="2" width="8" height="3" fill={ink} />
+          <rect x="5" y="2" width="6" height="2" fill={hatColor} />
+          <rect x="7" y="1" width="2" height="1" fill="#ffffff" />
+        </>
+      )}
+      {resolved.hat === 'headphones' && (
+        <>
+          <rect x="4" y="3" width="8" height="1" fill={ink} />
+          <rect x="1" y="6" width="2" height="4" fill={ink} />
+          <rect x="13" y="6" width="2" height="4" fill={ink} />
+          <rect x="1" y="7" width="1" height="2" fill="#4cc9f0" />
+          <rect x="14" y="7" width="1" height="2" fill="#4cc9f0" />
+        </>
+      )}
+      {resolved.hat === 'antenna' && (
+        <>
+          <rect x="7" y="2" width="2" height="2" fill={ink} />
+          <rect x="7" y="1" width="2" height="1" fill="#4cc9f0" />
         </>
       )}
 
-      {/* Outline Top & Sides */}
-      <rect x="4" y="4" width="8" height="1" fill={dark} />
-      <rect x="3" y="5" width="1" height="1" fill={dark} />
-      <rect x="12" y="5" width="1" height="1" fill={dark} />
-      <rect x="2" y="6" width="1" height="6" fill={dark} />
-      <rect x="13" y="6" width="1" height="6" fill={dark} />
-      <rect x="3" y="12" width="1" height="1" fill={dark} />
-      <rect x="12" y="12" width="1" height="1" fill={dark} />
-      <rect x="4" y="13" width="8" height="1" fill={dark} />
+      {/* BODY OUTLINE (PiixPal 16x17 compact chibi silhouette) */}
+      <rect x="4" y="4" width="8" height="1" fill={ink} />
+      <rect x="3" y="5" width="1" height="1" fill={ink} />
+      <rect x="12" y="5" width="1" height="1" fill={ink} />
+      <rect x="2" y="6" width="1" height="6" fill={ink} />
+      <rect x="13" y="6" width="1" height="6" fill={ink} />
+      <rect x="3" y="12" width="1" height="1" fill={ink} />
+      <rect x="12" y="12" width="1" height="1" fill={ink} />
+      <rect x="4" y="13" width="8" height="1" fill={ink} />
 
-      {/* Body Fill */}
-      <rect x="4" y="5" width="8" height="8" fill={pal.body} />
-      <rect x="3" y="6" width="1" height="6" fill={pal.body} />
-      <rect x="12" y="6" width="1" height="6" fill={pal.body} />
+      {/* BODY FILL */}
+      <rect x="4" y="5" width="8" height="8" fill={body} />
+      <rect x="3" y="6" width="1" height="6" fill={body} />
+      <rect x="12" y="6" width="1" height="6" fill={body} />
 
-      {/* Little Arms */}
-      <rect x="1" y="9" width="1" height="2" fill={dark} />
-      <rect x="14" y="9" width="1" height="2" fill={dark} />
+      {/* TOP-LEFT PIXEL SPECULAR HIGHLIGHT */}
+      <rect x="4" y="5" width="3" height="1" fill="#ffffff" opacity="0.45" />
+      <rect x="3" y="6" width="1" height="2" fill="#ffffff" opacity="0.35" />
 
-      {/* Eyes */}
-      <rect x="5" y="7" width="1" height="2" fill={dark} />
-      <rect x="10" y="7" width="1" height="2" fill={dark} />
+      {/* STUBBY ARMS */}
+      <rect x="1" y="9" width="1" height="2" fill={ink} />
+      <rect x="14" y="9" width="1" height="2" fill={ink} />
 
-      {/* Cheeks */}
-      <rect x="4" y="9" width="2" height="1" fill={pal.cheek} />
-      <rect x="10" y="9" width="2" height="1" fill={pal.cheek} />
+      {/* EYES */}
+      {resolved.eyes === 'dot' && (
+        <>
+          <rect x="5" y="8" width="1" height="1" fill={ink} />
+          <rect x="10" y="8" width="1" height="1" fill={ink} />
+        </>
+      )}
+      {resolved.eyes === 'tall' && (
+        <>
+          <rect x="5" y="7" width="1" height="2" fill={ink} />
+          <rect x="10" y="7" width="1" height="2" fill={ink} />
+        </>
+      )}
+      {resolved.eyes === 'shine' && (
+        <>
+          <rect x="5" y="7" width="2" height="2" fill={ink} />
+          <rect x="9" y="7" width="2" height="2" fill={ink} />
+          <rect x="5" y="7" width="1" height="1" fill="#ffffff" />
+          <rect x="9" y="7" width="1" height="1" fill="#ffffff" />
+        </>
+      )}
+      {resolved.eyes === 'shades' && (
+        <>
+          <rect x="4" y="7" width="8" height="2" fill={ink} />
+          <rect x="5" y="7" width="2" height="1" fill="#4cc9f0" />
+          <rect x="9" y="7" width="2" height="1" fill="#4cc9f0" />
+        </>
+      )}
+      {resolved.eyes === 'sleepy' && (
+        <>
+          <rect x="4" y="8" width="2" height="1" fill={ink} />
+          <rect x="10" y="8" width="2" height="1" fill={ink} />
+        </>
+      )}
 
-      {/* Smile */}
-      <rect x="7" y="10" width="2" height="1" fill={dark} />
+      {/* CHEEKS */}
+      {resolved.cheeks !== false && (
+        <>
+          <rect x="4" y="9" width="2" height="1" fill={cheek} />
+          <rect x="10" y="9" width="2" height="1" fill={cheek} />
+        </>
+      )}
 
-      {/* Feet */}
-      <rect x="4" y="14" width="2" height="2" fill={dark} />
-      <rect x="10" y="14" width="2" height="2" fill={dark} />
+      {/* MOUTH */}
+      {resolved.mouth === 'smile' && <rect x="7" y="10" width="2" height="1" fill={ink} />}
+      {resolved.mouth === 'flat' && <rect x="6" y="10" width="4" height="1" fill={ink} />}
+      {resolved.mouth === 'open' && (
+        <>
+          <rect x="7" y="10" width="2" height="2" fill={ink} />
+          <rect x="7" y="11" width="2" height="1" fill="#ff7aa8" />
+        </>
+      )}
+      {resolved.mouth === 'cat' && (
+        <>
+          <rect x="6" y="10" width="1" height="1" fill={ink} />
+          <rect x="9" y="10" width="1" height="1" fill={ink} />
+          <rect x="7" y="11" width="2" height="1" fill={ink} />
+        </>
+      )}
+      {resolved.mouth === 'fang' && (
+        <>
+          <rect x="6" y="10" width="4" height="1" fill={ink} />
+          <rect x="6" y="11" width="1" height="1" fill="#ffffff" />
+          <rect x="9" y="11" width="1" height="1" fill="#ffffff" />
+        </>
+      )}
+
+      {/* FEET / GHOST TAIL */}
+      {resolved.shape === 'ghost' ? (
+        <>
+          <rect x="3" y="13" width="2" height="2" fill={body} />
+          <rect x="7" y="13" width="2" height="2" fill={body} />
+          <rect x="11" y="13" width="2" height="2" fill={body} />
+        </>
+      ) : (
+        <>
+          <rect x="4" y="14" width="2" height="2" fill={ink} />
+          <rect x="10" y="14" width="2" height="2" fill={ink} />
+        </>
+      )}
     </svg>
   );
 };
 
 const STREET_WALKERS = [
   { variant: 0, left: '6%', flip: false },
-  { variant: 4, left: '13%', flip: false },
-  { variant: 2, left: '22%', flip: true },
-  { variant: 7, left: '31%', flip: false },
-  { variant: 5, left: '39%', flip: true },
-  { variant: 1, left: '51%', flip: false },
-  { variant: 6, left: '60%', flip: true },
-  { variant: 3, left: '74%', flip: false },
-  { variant: 8, left: '84%', flip: true },
+  { variant: 3, left: '14%', flip: false },
+  { variant: 2, left: '23%', flip: true },
+  { variant: 4, left: '32%', flip: false },
+  { variant: 8, left: '41%', flip: true },
+  { variant: 1, left: '52%', flip: false },
+  { variant: 6, left: '61%', flip: true },
+  { variant: 5, left: '74%', flip: false },
+  { variant: 7, left: '84%', flip: true },
   { variant: 9, left: '92%', flip: false },
 ];
 

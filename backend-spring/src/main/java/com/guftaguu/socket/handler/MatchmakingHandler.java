@@ -128,5 +128,64 @@ public class MatchmakingHandler {
 
             log.info("🚫 {} blocked {}", myUserId, partnerId);
         });
+
+        // ── join_crowd (5-person room by category or country) ────────────────
+        server.addEventListener("join_crowd", Map.class, (client, data, ack) -> {
+            String myUserId = state.getUserIdBySocket(client.getSessionId());
+            if (myUserId == null) return;
+
+            String roomKey = data.get("roomKey") != null ? data.get("roomKey").toString().trim() : "";
+            if (roomKey.isEmpty()) return;
+
+            String name = data.get("name") != null ? data.get("name").toString().trim() : "Stranger";
+            if (name.isEmpty()) name = "Stranger";
+            if (name.length() > 24) name = name.substring(0, 24);
+            Object toon = data.get("toon");
+            String country = data.get("country") != null ? data.get("country").toString().trim() : "";
+
+            // Leave any previous crowd room cleanly
+            SessionStateService.CrowdRoom prev = state.leaveCrowdRoom(myUserId);
+            if (prev != null) {
+                client.leaveRoom(prev.roomId);
+                server.getRoomOperations(prev.roomId).sendEvent("crowd_members", Map.of(
+                    "roomId", prev.roomId,
+                    "members", prev.memberList()
+                ));
+            }
+
+            SessionStateService.CrowdRoom room = state.joinOrCreateCrowdRoom(roomKey, myUserId, name, toon, country);
+            client.joinRoom(room.roomId);
+            log.info("👥 {} ({}) joined 5-room {} [key={}]", name, myUserId, room.roomId, roomKey);
+
+            var members = room.memberList();
+            client.sendEvent("crowd_joined", Map.of(
+                "roomId", room.roomId,
+                "roomKey", room.roomKey,
+                "members", members
+            ));
+            client.getNamespace().getRoomOperations(room.roomId).sendEvent("crowd_members", client, Map.of(
+                "roomId", room.roomId,
+                "members", members
+            ));
+            client.getNamespace().getRoomOperations(room.roomId).sendEvent("crowd_system", client, name + " joined the room");
+        });
+
+        // ── leave_crowd ──────────────────────────────────────────────────────
+        server.addEventListener("leave_crowd", Map.class, (client, data, ack) -> {
+            String myUserId = state.getUserIdBySocket(client.getSessionId());
+            if (myUserId == null) return;
+
+            ActiveUser user = state.getUser(myUserId);
+            String name = user != null ? user.getName() : "Stranger";
+            SessionStateService.CrowdRoom room = state.leaveCrowdRoom(myUserId);
+            if (room != null) {
+                client.leaveRoom(room.roomId);
+                server.getRoomOperations(room.roomId).sendEvent("crowd_members", Map.of(
+                    "roomId", room.roomId,
+                    "members", room.memberList()
+                ));
+                server.getRoomOperations(room.roomId).sendEvent("crowd_system", name + " left the room");
+            }
+        });
     }
 }

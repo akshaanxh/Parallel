@@ -4,6 +4,10 @@ import com.guftaguu.model.ActiveUser;
 import com.guftaguu.model.ReactionState;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -33,6 +37,109 @@ public class SessionStateService {
 
     // roomId → reaction game state
     private final ConcurrentHashMap<String, ReactionState> reactionStates = new ConcurrentHashMap<>();
+
+    // 5-person crowd rooms (assigned strictly by category/vibe or country)
+    private final ConcurrentHashMap<String, CrowdRoom> crowdRooms = new ConcurrentHashMap<>();
+    private final ConcurrentHashMap<String, List<CrowdRoom>> crowdRoomsByKey = new ConcurrentHashMap<>();
+
+    public static class CrowdMember {
+        public final String userId;
+        public final String name;
+        public final Object toon;
+        public final String country;
+
+        public CrowdMember(String userId, String name, Object toon, String country) {
+            this.userId = userId;
+            this.name = name;
+            this.toon = toon;
+            this.country = country;
+        }
+
+        public Map<String, Object> toMap() {
+            return Map.of(
+                "userId", userId,
+                "name", name != null ? name : "Stranger",
+                "toon", toon != null ? toon : Map.of(),
+                "country", country != null ? country : ""
+            );
+        }
+    }
+
+    public static class CrowdRoom {
+        public final String roomId;
+        public final String roomKey;
+        public final LinkedHashMap<String, CrowdMember> members = new LinkedHashMap<>();
+
+        public CrowdRoom(String roomId, String roomKey) {
+            this.roomId = roomId;
+            this.roomKey = roomKey;
+        }
+
+        public synchronized List<Map<String, Object>> memberList() {
+            List<Map<String, Object>> list = new ArrayList<>();
+            for (CrowdMember m : members.values()) {
+                list.add(m.toMap());
+            }
+            return list;
+        }
+    }
+
+    public boolean isCrowdRoom(String roomId) {
+        return roomId != null && roomId.startsWith("crowd_");
+    }
+
+    public CrowdRoom getCrowdRoom(String roomId) {
+        return roomId != null ? crowdRooms.get(roomId) : null;
+    }
+
+    public CrowdRoom joinOrCreateCrowdRoom(String roomKey, String userId, String name, Object toon, String country) {
+        List<CrowdRoom> bucket = crowdRoomsByKey.computeIfAbsent(roomKey, k -> new ArrayList<>());
+        synchronized (bucket) {
+            CrowdRoom target = null;
+            for (CrowdRoom r : bucket) {
+                synchronized (r) {
+                    if (r.members.size() < 5 && !r.members.containsKey(userId)) {
+                        target = r;
+                        break;
+                    }
+                }
+            }
+            if (target == null) {
+                String newId = "crowd_" + UUID.randomUUID().toString().substring(0, 8);
+                target = new CrowdRoom(newId, roomKey);
+                bucket.add(target);
+                crowdRooms.put(newId, target);
+            }
+            synchronized (target) {
+                target.members.put(userId, new CrowdMember(userId, name, toon, country));
+            }
+            userRooms.put(userId, target.roomId);
+            return target;
+        }
+    }
+
+    public CrowdRoom leaveCrowdRoom(String userId) {
+        String roomId = userRooms.get(userId);
+        if (!isCrowdRoom(roomId)) return null;
+        userRooms.remove(userId);
+        CrowdRoom room = crowdRooms.get(roomId);
+        if (room == null) return null;
+        boolean empty;
+        synchronized (room) {
+            room.members.remove(userId);
+            empty = room.members.isEmpty();
+        }
+        if (empty) {
+            crowdRooms.remove(roomId);
+            List<CrowdRoom> bucket = crowdRoomsByKey.get(room.roomKey);
+            if (bucket != null) {
+                synchronized (bucket) {
+                    bucket.remove(room);
+                }
+            }
+        }
+        return room;
+    }
 
     // ─── activeUsers ──────────────────────────────────────────────────────────
 
